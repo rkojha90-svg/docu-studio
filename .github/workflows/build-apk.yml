@@ -27,13 +27,26 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 34 & Build Tools
+      - name: Setup Android SDK 34 & Licenses
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -d "$SDK_DIR" ]; then
+            SDK_DIR="$HOME/android-sdk"
+            mkdir -p "$SDK_DIR"
+          fi
+          SDKMGR="$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          if [ -z "$SDKMGR" ]; then
+            echo "Installing Android cmdline-tools..."
+            curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
+            mkdir -p /tmp/cdt "$SDK_DIR/cmdline-tools/latest"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cdt
+            mv /tmp/cdt/cmdline-tools/* "$SDK_DIR/cmdline-tools/latest/"
+            SDKMGR="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          yes | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+          "$SDKMGR" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Prepare www web assets and vendor libraries
         run: |
@@ -249,7 +262,17 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace > ../gradle-build.log 2>&1
+          RC=$?
+          set -e
+          tail -n 60 ../gradle-build.log
+          if [ $RC -ne 0 ]; then
+            grep -E "FAILURE:|What went wrong:|Execution failed|error:|Exception" ../gradle-build.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit $RC
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk ../DocuStudio.apk
 
       - name: Upload DocuStudio APK
