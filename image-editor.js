@@ -1,0 +1,939 @@
+/* Image Resize & Editor Module */
+(function () {
+  "use strict";
+
+  const { showToast, formatBytes, downloadBlob, stripExt, switchTab } = window.DocuApp;
+
+  const fileInput = document.getElementById("ieFileInput");
+  const dropzone = document.getElementById("ieDropzone");
+  const canvasWrap = document.getElementById("ieCanvasWrap");
+  const canvasContainer = document.getElementById("ieCanvasContainer");
+  const canvas = document.getElementById("ieCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const undoBtn = document.getElementById("ieUndoBtn");
+  const resetBtn = document.getElementById("ieResetBtn");
+  const sendToPdfBtn = document.getElementById("ieSendToPdfBtn");
+  const downloadBtn = document.getElementById("ieDownloadBtn");
+  const downloadBtn2 = document.getElementById("ieDownloadBtn2");
+
+  const metaInfo = document.getElementById("ieMetaInfo");
+  const estSizeEl = document.getElementById("ieEstSize");
+
+  // Controls
+  const widthInput = document.getElementById("ieWidth");
+  const heightInput = document.getElementById("ieHeight");
+  const lockAspect = document.getElementById("ieLockAspect");
+  const scalePct = document.getElementById("ieScalePct");
+  const scalePctVal = document.getElementById("ieScalePctVal");
+  const applyResizeBtn = document.getElementById("ieApplyResizeBtn");
+  const quickSaveBtn = document.getElementById("ieQuickSaveBtn");
+  const quickPresetSel = document.getElementById("ieQuickPreset");
+  const targetKbInput = document.getElementById("ieTargetKb");
+  const min10KbCb = document.getElementById("ieMin10Kb");
+  const kbChips = Array.from(document.querySelectorAll(".ie-kb-chip"));
+
+  const rotLeftBtn = document.getElementById("ieRotLeftBtn");
+  const rotRightBtn = document.getElementById("ieRotRightBtn");
+  const flipHBtn = document.getElementById("ieFlipHBtn");
+  const flipVBtn = document.getElementById("ieFlipVBtn");
+  const fineRotate = document.getElementById("ieFineRotate");
+  const fineRotateVal = document.getElementById("ieFineRotateVal");
+
+  // Crop
+  const cropOverlay = document.getElementById("ieCropOverlay");
+  const cropBox = document.getElementById("ieCropBox");
+  const cropAspect = document.getElementById("ieCropAspect");
+  const toggleCropBtn = document.getElementById("ieToggleCropBtn");
+  const applyCropBtn = document.getElementById("ieApplyCropBtn");
+
+  // Filters
+  const brightInput = document.getElementById("ieBright");
+  const contrastInput = document.getElementById("ieContrast");
+  const saturateInput = document.getElementById("ieSaturate");
+  const blurInput = document.getElementById("ieBlur");
+  const grayInput = document.getElementById("ieGray");
+  const sepiaInput = document.getElementById("ieSepia");
+  const invertInput = document.getElementById("ieInvert");
+
+  // Text & Draw
+  const textStr = document.getElementById("ieTextStr");
+  const textSize = document.getElementById("ieTextSize");
+  const textColor = document.getElementById("ieTextColor");
+  const textPos = document.getElementById("ieTextPos");
+  const textOpacity = document.getElementById("ieTextOpacity");
+  const textOpVal = document.getElementById("ieTextOpVal");
+  const applyTextBtn = document.getElementById("ieApplyTextBtn");
+
+  const brushColor = document.getElementById("ieBrushColor");
+  const brushSize = document.getElementById("ieBrushSize");
+  const brushSizeVal = document.getElementById("ieBrushSizeVal");
+  const toggleDrawBtn = document.getElementById("ieToggleDrawBtn");
+
+  // Export
+  const formatSelect = document.getElementById("ieFormat");
+  const qualityInput = document.getElementById("ieQuality");
+  const qualityVal = document.getElementById("ieQualityVal");
+  const qualityGroup = document.getElementById("ieQualityGroup");
+  const outNameInput = document.getElementById("ieOutName");
+
+  // State
+  let originalImage = null;
+  let workingCanvas = document.createElement("canvas");
+  let workingCtx = workingCanvas.getContext("2d");
+  let history = [];
+  let fineAngleDeg = 0;
+  let cropActive = false;
+  let drawActive = false;
+  let cropRect = { x: 0, y: 0, w: 0, h: 0 }; // in displayed canvas CSS coords relative to canvasContainer
+  let sizeEstimateTimer = null;
+
+  // Subtabs
+  document.querySelectorAll(".subtab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.subtab;
+      document.querySelectorAll(".subtab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".subtab-pane").forEach((p) => {
+        p.classList.toggle("active", p.dataset.pane === target);
+      });
+    });
+  });
+
+  // Load Image
+  function handleFiles(files) {
+    const file = files.find((f) => f.type.startsWith("image/"));
+    if (!file) {
+      showToast("Please select a valid image file.", "error");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      originalImage = img;
+      outNameInput.value = `${stripExt(file.name)}-edited`;
+      resetAll(true);
+      dropzone.classList.add("hidden");
+      canvasWrap.classList.remove("hidden");
+      [undoBtn, resetBtn, sendToPdfBtn, downloadBtn, quickSaveBtn].forEach((b) => {
+        if (b) b.disabled = false;
+      });
+      if (quickPresetSel && quickPresetSel.value) {
+        applyQuickPresetValue(quickPresetSel.value);
+      }
+      URL.revokeObjectURL(url);
+      showToast(`Loaded ${file.name} (${img.width}×${img.height})`, "success");
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast("Could not decode this image.", "error");
+    };
+    img.src = url;
+  }
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files.length) handleFiles(Array.from(fileInput.files));
+    fileInput.value = "";
+  });
+  window.DocuApp.wireDropzone(dropzone, handleFiles);
+  window.DocuApp.imageEditorLoadHook = (file) => handleFiles([file]);
+
+  function pushHistory() {
+    const snap = document.createElement("canvas");
+    snap.width = workingCanvas.width;
+    snap.height = workingCanvas.height;
+    snap.getContext("2d").drawImage(workingCanvas, 0, 0);
+    history.push({
+      canvas: snap,
+      filters: getFilterState(),
+      fineAngleDeg,
+    });
+    if (history.length > 15) history.shift();
+    undoBtn.disabled = history.length === 0;
+  }
+
+  function getFilterState() {
+    return {
+      bright: Number(brightInput.value),
+      contrast: Number(contrastInput.value),
+      saturate: Number(saturateInput.value),
+      blur: Number(blurInput.value),
+      gray: Number(grayInput.value),
+      sepia: Number(sepiaInput.value),
+      invert: invertInput.checked,
+    };
+  }
+
+  function setFilterState(f) {
+    brightInput.value = f.bright;
+    contrastInput.value = f.contrast;
+    saturateInput.value = f.saturate;
+    blurInput.value = f.blur;
+    grayInput.value = f.gray;
+    sepiaInput.value = f.sepia;
+    invertInput.checked = f.invert;
+    syncFilterLabels();
+  }
+
+  function resetFiltersOnly() {
+    setFilterState({
+      bright: 100,
+      contrast: 100,
+      saturate: 100,
+      blur: 0,
+      gray: 0,
+      sepia: 0,
+      invert: false,
+    });
+  }
+
+  function syncFilterLabels() {
+    document.getElementById("ieBrightVal").textContent = `${brightInput.value}%`;
+    document.getElementById("ieContrastVal").textContent = `${contrastInput.value}%`;
+    document.getElementById("ieSaturateVal").textContent = `${saturateInput.value}%`;
+    document.getElementById("ieBlurVal").textContent = `${blurInput.value}px`;
+    document.getElementById("ieGrayVal").textContent = `${grayInput.value}%`;
+    document.getElementById("ieSepiaVal").textContent = `${sepiaInput.value}%`;
+  }
+
+  function buildFilterString() {
+    const parts = [
+      `brightness(${brightInput.value}%)`,
+      `contrast(${contrastInput.value}%)`,
+      `saturate(${saturateInput.value}%)`,
+      `blur(${blurInput.value}px)`,
+      `grayscale(${grayInput.value}%)`,
+      `sepia(${sepiaInput.value}%)`,
+    ];
+    if (invertInput.checked) parts.push("invert(100%)");
+    return parts.join(" ");
+  }
+
+  function renderDisplay(skipEstimate = false) {
+    if (!originalImage) return;
+    const w = workingCanvas.width;
+    const h = workingCanvas.height;
+
+    let outW = w;
+    let outH = h;
+    const rad = (fineAngleDeg * Math.PI) / 180;
+    if (fineAngleDeg !== 0) {
+      outW = Math.round(Math.abs(w * Math.cos(rad)) + Math.abs(h * Math.sin(rad)));
+      outH = Math.round(Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad)));
+    }
+
+    canvas.width = outW;
+    canvas.height = outH;
+    ctx.save();
+    ctx.clearRect(0, 0, outW, outH);
+    ctx.filter = buildFilterString();
+    if (fineAngleDeg !== 0) {
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(workingCanvas, -w / 2, -h / 2);
+    } else {
+      ctx.drawImage(workingCanvas, 0, 0);
+    }
+    ctx.restore();
+
+    metaInfo.textContent = `${outW} × ${outH} px`;
+    if (document.activeElement !== widthInput && document.activeElement !== heightInput) {
+      widthInput.value = outW;
+      heightInput.value = outH;
+    }
+
+    if (!skipEstimate) scheduleSizeEstimate();
+  }
+
+  function scheduleSizeEstimate() {
+    clearTimeout(sizeEstimateTimer);
+    sizeEstimateTimer = setTimeout(async () => {
+      if (!originalImage) return;
+      const blob = await buildOptimizedBlob(false);
+      estSizeEl.textContent = blob ? `Est. size: ${formatBytes(blob.size)}` : "Est. size: —";
+    }, 220);
+  }
+
+  function canvasToBlobAsync(c, mime, q) {
+    return new Promise((res) => c.toBlob(res, mime, q));
+  }
+
+  // Pad a JPEG safely using a standard JPEG COM (0xFF 0xFE) metadata marker so exact dimensions & quality are untouched
+  async function padJpegToMinBytes(blob, minBytes) {
+    if (!blob || blob.size >= minBytes) return blob;
+    const orig = new Uint8Array(await blob.arrayBuffer());
+    if (orig.length < 4 || orig[0] !== 0xff || orig[1] !== 0xd8) return blob;
+    const need = Math.max(4, minBytes - orig.length);
+    if (need > 65533) return blob;
+    const segLen = need - 2; // includes 2-byte length field
+    const out = new Uint8Array(orig.length + need);
+    out[0] = 0xff;
+    out[1] = 0xd8;
+    out[2] = 0xff;
+    out[3] = 0xfe;
+    out[4] = (segLen >> 8) & 0xff;
+    out[5] = segLen & 0xff;
+    for (let i = 6; i < 6 + segLen - 2; i++) out[i] = 0x20;
+    out.set(orig.slice(2), 2 + need);
+    return new Blob([out], { type: "image/jpeg" });
+  }
+
+  async function buildOptimizedBlob(allowDownscale = true) {
+    const baseCanvas = exportFinalCanvas();
+    let mime = formatSelect.value;
+    const targetKbVal = Number(targetKbInput.value);
+    const hasTarget = targetKbVal > 0;
+    const enforceMin10 = min10KbCb.checked;
+    const minBytes = enforceMin10 ? 10 * 1024 : 0;
+
+    // If user requested a specific KB size and format is PNG, switch to JPEG for accurate KB sizing
+    if (hasTarget && mime === "image/png") {
+      mime = "image/jpeg";
+    }
+
+    if (!hasTarget) {
+      let q = Number(qualityInput.value) / 100;
+      let blob = await canvasToBlobAsync(baseCanvas, mime, q);
+      if (enforceMin10 && blob && blob.size < minBytes) {
+        if (mime === "image/jpeg" || mime === "image/webp") {
+          blob = await canvasToBlobAsync(baseCanvas, mime, 1.0);
+        }
+        if (mime === "image/jpeg" && blob && blob.size < minBytes) {
+          blob = await padJpegToMinBytes(blob, 10400);
+        }
+      }
+      return blob;
+    }
+
+    const effectiveKb = Math.max(enforceMin10 ? 10 : 1, targetKbVal);
+    const maxBytes = effectiveKb * 1024;
+
+    // Try high quality binary search first (0.98 down to 0.60) to keep crisp visual quality
+    async function bestQualityAtCanvas(c) {
+      let low = 0.60;
+      let high = 0.98;
+      let bestBlob = null;
+      for (let i = 0; i < 8; i++) {
+        const mid = (low + high) / 2;
+        const b = await canvasToBlobAsync(c, mime, mid);
+        if (!b) break;
+        if (b.size <= maxBytes) {
+          bestBlob = b;
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+      if (!bestBlob) {
+        bestBlob = await canvasToBlobAsync(c, mime, low);
+      }
+      return bestBlob;
+    }
+
+    let candidate = await bestQualityAtCanvas(baseCanvas);
+
+    // If still larger than maxBytes, gently scale down while preserving crisp quality (>= 0.65)
+    if (allowDownscale && candidate && candidate.size > maxBytes) {
+      let scale = 0.88;
+      for (let step = 0; step < 8; step++) {
+        const sw = Math.max(60, Math.round(baseCanvas.width * scale));
+        const sh = Math.max(60, Math.round(baseCanvas.height * scale));
+        const sc = document.createElement("canvas");
+        sc.width = sw;
+        sc.height = sh;
+        const sctx = sc.getContext("2d");
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = "high";
+        sctx.drawImage(baseCanvas, 0, 0, sw, sh);
+        const testBlob = await bestQualityAtCanvas(sc);
+        if (testBlob) {
+          candidate = testBlob;
+          if (testBlob.size <= maxBytes) break;
+        }
+        scale *= 0.84;
+      }
+    }
+
+    // Guarantee >= 10 KB if Min 10 KB is enabled
+    if (enforceMin10 && candidate && candidate.size < minBytes) {
+      const hi = await canvasToBlobAsync(baseCanvas, mime, 1.0);
+      if (hi && hi.size >= minBytes && hi.size <= Math.max(maxBytes, 12288)) {
+        candidate = hi;
+      } else if (mime === "image/jpeg") {
+        candidate = await padJpegToMinBytes(candidate, 10400);
+      }
+    }
+    return candidate;
+  }
+
+  function exportFinalCanvas() {
+    const out = document.createElement("canvas");
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const octx = out.getContext("2d");
+    if (formatSelect.value === "image/jpeg") {
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, out.width, out.height);
+    }
+    octx.drawImage(canvas, 0, 0);
+    return out;
+  }
+
+  function resetAll(silent = false) {
+    if (!originalImage) return;
+    workingCanvas.width = originalImage.width;
+    workingCanvas.height = originalImage.height;
+    workingCtx.clearRect(0, 0, workingCanvas.width, workingCanvas.height);
+    workingCtx.drawImage(originalImage, 0, 0);
+    history = [];
+    undoBtn.disabled = true;
+    fineAngleDeg = 0;
+    fineRotate.value = 0;
+    fineRotateVal.textContent = "0°";
+    scalePct.value = 100;
+    scalePctVal.textContent = "100%";
+    resetFiltersOnly();
+    stopCropMode();
+    stopDrawMode();
+    renderDisplay();
+    if (!silent) showToast("Image reset to original.", "info");
+  }
+
+  resetBtn.addEventListener("click", () => resetAll(false));
+
+  undoBtn.addEventListener("click", () => {
+    if (!history.length) return;
+    const prev = history.pop();
+    workingCanvas.width = prev.canvas.width;
+    workingCanvas.height = prev.canvas.height;
+    workingCtx.clearRect(0, 0, workingCanvas.width, workingCanvas.height);
+    workingCtx.drawImage(prev.canvas, 0, 0);
+    setFilterState(prev.filters);
+    fineAngleDeg = prev.fineAngleDeg;
+    fineRotate.value = fineAngleDeg;
+    fineRotateVal.textContent = `${fineAngleDeg}°`;
+    undoBtn.disabled = history.length === 0;
+    renderDisplay();
+  });
+
+  // Resize Controls
+  widthInput.addEventListener("input", () => {
+    if (!originalImage || !lockAspect.checked) return;
+    const w = Number(widthInput.value);
+    if (w > 0 && canvas.width > 0) {
+      heightInput.value = Math.max(1, Math.round((w * canvas.height) / canvas.width));
+    }
+  });
+
+  heightInput.addEventListener("input", () => {
+    if (!originalImage || !lockAspect.checked) return;
+    const h = Number(heightInput.value);
+    if (h > 0 && canvas.height > 0) {
+      widthInput.value = Math.max(1, Math.round((h * canvas.width) / canvas.height));
+    }
+  });
+
+  scalePct.addEventListener("input", () => {
+    scalePctVal.textContent = `${scalePct.value}%`;
+    if (!originalImage) return;
+    const ratio = Number(scalePct.value) / 100;
+    widthInput.value = Math.max(1, Math.round(canvas.width * ratio));
+    heightInput.value = Math.max(1, Math.round(canvas.height * ratio));
+  });
+
+  function applyDimensionsResize(targetW, targetH, silent = false) {
+    if (!originalImage) return;
+    pushHistory();
+    bakeAngleAndFiltersIfNeeded();
+    const tmp = document.createElement("canvas");
+    tmp.width = targetW;
+    tmp.height = targetH;
+    const tctx = tmp.getContext("2d");
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = "high";
+    tctx.drawImage(workingCanvas, 0, 0, targetW, targetH);
+    workingCanvas.width = targetW;
+    workingCanvas.height = targetH;
+    workingCtx.drawImage(tmp, 0, 0);
+    scalePct.value = 100;
+    scalePctVal.textContent = "100%";
+    widthInput.value = targetW;
+    heightInput.value = targetH;
+    renderDisplay();
+    if (!silent) showToast(`Resized to ${targetW}×${targetH} px`, "success");
+  }
+
+  function applyQuickPresetValue(val) {
+    if (!val) return;
+    const [dimPart, kbPart] = val.split("|");
+    if (kbPart) {
+      targetKbInput.value = kbPart;
+      syncKbChips(kbPart);
+      if (formatSelect.value === "image/png") {
+        formatSelect.value = "image/jpeg";
+        qualityGroup.classList.remove("hidden");
+      }
+    }
+    if (!originalImage) {
+      showToast("Preset selected — ab image open karein!", "info");
+      return;
+    }
+    let tw, th;
+    if (dimPart.endsWith("%")) {
+      const pct = parseFloat(dimPart) / 100;
+      tw = Math.max(1, Math.round(canvas.width * pct));
+      th = Math.max(1, Math.round(canvas.height * pct));
+    } else {
+      [tw, th] = dimPart.split("x").map(Number);
+    }
+    applyDimensionsResize(tw, th, true);
+    showToast(`Applied ${tw}×${th} px${kbPart ? ` (~${kbPart} KB target)` : ""}`, "success");
+  }
+
+  if (quickPresetSel) {
+    quickPresetSel.addEventListener("change", () => {
+      if (quickPresetSel.value) applyQuickPresetValue(quickPresetSel.value);
+    });
+  }
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => applyQuickPresetValue(btn.dataset.preset));
+  });
+
+  function syncKbChips(val) {
+    kbChips.forEach((c) => c.classList.toggle("active", c.dataset.kb === String(val || "")));
+  }
+
+  kbChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const kb = chip.dataset.kb;
+      targetKbInput.value = kb;
+      syncKbChips(kb);
+      if (kb && formatSelect.value === "image/png") {
+        formatSelect.value = "image/jpeg";
+        qualityGroup.classList.remove("hidden");
+      }
+      scheduleSizeEstimate();
+    });
+  });
+
+  targetKbInput.addEventListener("input", () => {
+    syncKbChips(targetKbInput.value);
+    if (Number(targetKbInput.value) > 0 && formatSelect.value === "image/png") {
+      formatSelect.value = "image/jpeg";
+      qualityGroup.classList.remove("hidden");
+    }
+    scheduleSizeEstimate();
+  });
+
+  min10KbCb.addEventListener("change", scheduleSizeEstimate);
+
+  function bakeAngleAndFiltersIfNeeded() {
+    if (fineAngleDeg !== 0) {
+      const tmp = document.createElement("canvas");
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      const tctx = tmp.getContext("2d");
+      tctx.save();
+      tctx.translate(tmp.width / 2, tmp.height / 2);
+      tctx.rotate((fineAngleDeg * Math.PI) / 180);
+      tctx.drawImage(workingCanvas, -workingCanvas.width / 2, -workingCanvas.height / 2);
+      tctx.restore();
+      workingCanvas.width = tmp.width;
+      workingCanvas.height = tmp.height;
+      workingCtx.drawImage(tmp, 0, 0);
+      fineAngleDeg = 0;
+      fineRotate.value = 0;
+      fineRotateVal.textContent = "0°";
+    }
+  }
+
+  applyResizeBtn.addEventListener("click", () => {
+    if (!originalImage) return;
+    const targetW = Math.max(1, Math.min(12000, Number(widthInput.value) || canvas.width));
+    const targetH = Math.max(1, Math.min(12000, Number(heightInput.value) || canvas.height));
+    applyDimensionsResize(targetW, targetH, false);
+  });
+
+  // Rotate & Flip
+  function rotate90(dir) {
+    if (!originalImage) return;
+    pushHistory();
+    bakeAngleAndFiltersIfNeeded();
+    const tmp = document.createElement("canvas");
+    tmp.width = workingCanvas.height;
+    tmp.height = workingCanvas.width;
+    const tctx = tmp.getContext("2d");
+    tctx.translate(tmp.width / 2, tmp.height / 2);
+    tctx.rotate((dir * Math.PI) / 2);
+    tctx.drawImage(workingCanvas, -workingCanvas.width / 2, -workingCanvas.height / 2);
+    workingCanvas.width = tmp.width;
+    workingCanvas.height = tmp.height;
+    workingCtx.drawImage(tmp, 0, 0);
+    renderDisplay();
+  }
+
+  rotLeftBtn.addEventListener("click", () => rotate90(-1));
+  rotRightBtn.addEventListener("click", () => rotate90(1));
+
+  function flip(horiz) {
+    if (!originalImage) return;
+    pushHistory();
+    const tmp = document.createElement("canvas");
+    tmp.width = workingCanvas.width;
+    tmp.height = workingCanvas.height;
+    const tctx = tmp.getContext("2d");
+    tctx.translate(horiz ? tmp.width : 0, horiz ? 0 : tmp.height);
+    tctx.scale(horiz ? -1 : 1, horiz ? 1 : -1);
+    tctx.drawImage(workingCanvas, 0, 0);
+    workingCtx.clearRect(0, 0, workingCanvas.width, workingCanvas.height);
+    workingCtx.drawImage(tmp, 0, 0);
+    renderDisplay();
+  }
+
+  flipHBtn.addEventListener("click", () => flip(true));
+  flipVBtn.addEventListener("click", () => flip(false));
+
+  fineRotate.addEventListener("input", () => {
+    fineAngleDeg = Number(fineRotate.value);
+    fineRotateVal.textContent = `${fineAngleDeg}°`;
+    renderDisplay();
+  });
+
+  // Filters
+  [brightInput, contrastInput, saturateInput, blurInput, grayInput, sepiaInput, invertInput].forEach((el) => {
+    el.addEventListener("input", () => {
+      syncFilterLabels();
+      renderDisplay();
+    });
+  });
+
+  document.querySelectorAll(".ie-filter-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!originalImage) return;
+      const preset = btn.dataset.filter;
+      const map = {
+        none: { bright: 100, contrast: 100, saturate: 100, blur: 0, gray: 0, sepia: 0, invert: false },
+        vivid: { bright: 106, contrast: 122, saturate: 145, blur: 0, gray: 0, sepia: 0, invert: false },
+        bw: { bright: 102, contrast: 118, saturate: 100, blur: 0, gray: 100, sepia: 0, invert: false },
+        vintage: { bright: 105, contrast: 95, saturate: 85, blur: 0, gray: 10, sepia: 55, invert: false },
+        warm: { bright: 104, contrast: 106, saturate: 125, blur: 0, gray: 0, sepia: 25, invert: false },
+        cool: { bright: 102, contrast: 108, saturate: 90, blur: 0, gray: 15, sepia: 0, invert: false },
+      };
+      setFilterState(map[preset] || map.none);
+      renderDisplay();
+    });
+  });
+
+  // Interactive Crop
+  function getCanvasDisplayRect() {
+    const cRect = canvas.getBoundingClientRect();
+    const pRect = canvasContainer.getBoundingClientRect();
+    return {
+      left: cRect.left - pRect.left,
+      top: cRect.top - pRect.top,
+      width: cRect.width,
+      height: cRect.height,
+    };
+  }
+
+  function updateCropBoxDom() {
+    cropBox.style.left = `${cropRect.x}px`;
+    cropBox.style.top = `${cropRect.y}px`;
+    cropBox.style.width = `${cropRect.w}px`;
+    cropBox.style.height = `${cropRect.h}px`;
+  }
+
+  function startCropMode() {
+    if (!originalImage) return;
+    stopDrawMode();
+    cropActive = true;
+    cropOverlay.classList.remove("hidden");
+    toggleCropBtn.textContent = "✕ Cancel Crop";
+    applyCropBtn.disabled = false;
+    const r = getCanvasDisplayRect();
+    const padX = r.width * 0.12;
+    const padY = r.height * 0.12;
+    cropRect = {
+      x: r.left + padX,
+      y: r.top + padY,
+      w: Math.max(30, r.width - padX * 2),
+      h: Math.max(30, r.height - padY * 2),
+    };
+    enforceCropAspect();
+    updateCropBoxDom();
+  }
+
+  function stopCropMode() {
+    cropActive = false;
+    cropOverlay.classList.add("hidden");
+    toggleCropBtn.textContent = "✂ Start Crop";
+    applyCropBtn.disabled = true;
+  }
+
+  function enforceCropAspect() {
+    const ratio = cropAspect.value === "free" ? null : parseFloat(cropAspect.value);
+    if (!ratio) return;
+    const r = getCanvasDisplayRect();
+    let newH = cropRect.w / ratio;
+    if (cropRect.y + newH > r.top + r.height) {
+      newH = r.top + r.height - cropRect.y;
+      cropRect.w = newH * ratio;
+    }
+    cropRect.h = Math.max(20, newH);
+  }
+
+  cropAspect.addEventListener("change", () => {
+    if (cropActive) {
+      enforceCropAspect();
+      updateCropBoxDom();
+    }
+  });
+
+  toggleCropBtn.addEventListener("click", () => {
+    if (cropActive) stopCropMode();
+    else startCropMode();
+  });
+
+  // Crop drag/resize pointer handling
+  let dragMode = null;
+  let dragStart = null;
+  let startBox = null;
+
+  cropBox.addEventListener("mousedown", (e) => {
+    if (!cropActive) return;
+    e.preventDefault();
+    const handle = e.target.dataset && e.target.dataset.handle;
+    dragMode = handle || "move";
+    dragStart = { x: e.clientX, y: e.clientY };
+    startBox = { ...cropRect };
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!dragMode || !cropActive) return;
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    const r = getCanvasDisplayRect();
+    const minSz = 24;
+    const aspect = cropAspect.value === "free" ? null : parseFloat(cropAspect.value);
+
+    if (dragMode === "move") {
+      cropRect.x = Math.max(r.left, Math.min(r.left + r.width - startBox.w, startBox.x + dx));
+      cropRect.y = Math.max(r.top, Math.min(r.top + r.height - startBox.h, startBox.y + dy));
+    } else {
+      let { x, y, w, h } = startBox;
+      if (dragMode.includes("e")) w = Math.max(minSz, Math.min(r.left + r.width - x, startBox.w + dx));
+      if (dragMode.includes("s")) h = Math.max(minSz, Math.min(r.top + r.height - y, startBox.h + dy));
+      if (dragMode.includes("w")) {
+        const nx = Math.max(r.left, Math.min(startBox.x + startBox.w - minSz, startBox.x + dx));
+        w = startBox.w + (startBox.x - nx);
+        x = nx;
+      }
+      if (dragMode.includes("n")) {
+        const ny = Math.max(r.top, Math.min(startBox.y + startBox.h - minSz, startBox.y + dy));
+        h = startBox.h + (startBox.y - ny);
+        y = ny;
+      }
+      if (aspect) {
+        h = Math.max(minSz, w / aspect);
+        if (y + h > r.top + r.height) {
+          h = r.top + r.height - y;
+          w = h * aspect;
+        }
+      }
+      cropRect = { x, y, w, h };
+    }
+    updateCropBoxDom();
+  });
+
+  window.addEventListener("mouseup", () => {
+    dragMode = null;
+  });
+
+  applyCropBtn.addEventListener("click", () => {
+    if (!cropActive || !originalImage) return;
+    const r = getCanvasDisplayRect();
+    const scaleX = canvas.width / r.width;
+    const scaleY = canvas.height / r.height;
+    const sx = Math.max(0, Math.round((cropRect.x - r.left) * scaleX));
+    const sy = Math.max(0, Math.round((cropRect.y - r.top) * scaleY));
+    const sw = Math.max(1, Math.min(canvas.width - sx, Math.round(cropRect.w * scaleX)));
+    const sh = Math.max(1, Math.min(canvas.height - sy, Math.round(cropRect.h * scaleY)));
+
+    pushHistory();
+    bakeAngleAndFiltersIfNeeded();
+    const tmp = document.createElement("canvas");
+    tmp.width = sw;
+    tmp.height = sh;
+    tmp.getContext("2d").drawImage(workingCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    workingCanvas.width = sw;
+    workingCanvas.height = sh;
+    workingCtx.drawImage(tmp, 0, 0);
+    stopCropMode();
+    renderDisplay();
+    showToast(`Cropped to ${sw}×${sh} px`, "success");
+  });
+
+  // Text Stamp
+  textOpacity.addEventListener("input", () => {
+    textOpVal.textContent = `${textOpacity.value}%`;
+  });
+
+  applyTextBtn.addEventListener("click", () => {
+    if (!originalImage) return;
+    const txt = textStr.value.trim();
+    if (!txt) {
+      showToast("Enter some text first.", "error");
+      return;
+    }
+    pushHistory();
+    bakeAngleAndFiltersIfNeeded();
+    const sz = Math.max(10, Number(textSize.value) || 42);
+    const pad = Math.max(20, Math.round(sz * 0.7));
+    workingCtx.save();
+    workingCtx.globalAlpha = Number(textOpacity.value) / 100;
+    workingCtx.font = `700 ${sz}px "Segoe UI", Arial, sans-serif`;
+    workingCtx.fillStyle = textColor.value;
+    workingCtx.shadowColor = "rgba(0,0,0,0.45)";
+    workingCtx.shadowBlur = 4;
+
+    const pos = textPos.value;
+    let x = workingCanvas.width / 2;
+    let y = workingCanvas.height / 2;
+    if (pos === "center") {
+      workingCtx.textAlign = "center";
+      workingCtx.textBaseline = "middle";
+    } else if (pos === "top-left") {
+      workingCtx.textAlign = "left";
+      workingCtx.textBaseline = "top";
+      x = pad; y = pad;
+    } else if (pos === "top-right") {
+      workingCtx.textAlign = "right";
+      workingCtx.textBaseline = "top";
+      x = workingCanvas.width - pad; y = pad;
+    } else if (pos === "bottom-left") {
+      workingCtx.textAlign = "left";
+      workingCtx.textBaseline = "bottom";
+      x = pad; y = workingCanvas.height - pad;
+    } else {
+      workingCtx.textAlign = "right";
+      workingCtx.textBaseline = "bottom";
+      x = workingCanvas.width - pad; y = workingCanvas.height - pad;
+    }
+    workingCtx.fillText(txt, x, y);
+    workingCtx.restore();
+    renderDisplay();
+    showToast("Text stamped onto image!", "success");
+  });
+
+  // Freehand Draw
+  brushSize.addEventListener("input", () => {
+    brushSizeVal.textContent = `${brushSize.value}px`;
+  });
+
+  function stopDrawMode() {
+    drawActive = false;
+    canvas.style.cursor = "default";
+    toggleDrawBtn.textContent = "✏️ Enable Draw Mode";
+  }
+
+  toggleDrawBtn.addEventListener("click", () => {
+    if (!originalImage) return;
+    if (drawActive) {
+      stopDrawMode();
+    } else {
+      stopCropMode();
+      drawActive = true;
+      canvas.style.cursor = "crosshair";
+      toggleDrawBtn.textContent = "✓ Finish Drawing";
+      showToast("Draw directly on the image!", "info");
+    }
+  });
+
+  let isDrawing = false;
+  let lastPt = null;
+
+  function toWorkingCoords(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - r.left) / r.width) * workingCanvas.width,
+      y: ((clientY - r.top) / r.height) * workingCanvas.height,
+    };
+  }
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (!drawActive || !originalImage) return;
+    bakeAngleAndFiltersIfNeeded();
+    pushHistory();
+    isDrawing = true;
+    lastPt = toWorkingCoords(e.clientX, e.clientY);
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!isDrawing || !drawActive) return;
+    const pt = toWorkingCoords(e.clientX, e.clientY);
+    workingCtx.save();
+    workingCtx.strokeStyle = brushColor.value;
+    workingCtx.lineWidth = Number(brushSize.value) * (workingCanvas.width / canvas.getBoundingClientRect().width);
+    workingCtx.lineCap = "round";
+    workingCtx.lineJoin = "round";
+    workingCtx.beginPath();
+    workingCtx.moveTo(lastPt.x, lastPt.y);
+    workingCtx.lineTo(pt.x, pt.y);
+    workingCtx.stroke();
+    workingCtx.restore();
+    lastPt = pt;
+    renderDisplay(true);
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (isDrawing) {
+      isDrawing = false;
+      scheduleSizeEstimate();
+    }
+  });
+
+  // Export Settings & Actions
+  formatSelect.addEventListener("change", () => {
+    qualityGroup.classList.toggle("hidden", formatSelect.value === "image/png");
+    scheduleSizeEstimate();
+  });
+
+  qualityInput.addEventListener("input", () => {
+    qualityVal.textContent = `${qualityInput.value}%`;
+    scheduleSizeEstimate();
+  });
+
+  async function doDownload() {
+    if (!originalImage) return;
+    const targetKbVal = Number(targetKbInput.value);
+    let mime = formatSelect.value;
+    if (targetKbVal > 0 && mime === "image/png") mime = "image/jpeg";
+    const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+    const fname = `${(outNameInput.value || "edited-image").trim()}.${ext}`;
+    const blob = await buildOptimizedBlob(true);
+    if (!blob) return showToast("Export failed.", "error");
+    downloadBlob(blob, fname);
+    showToast(`Saved ${fname} (${formatBytes(blob.size)})`, "success");
+  }
+
+  downloadBtn.addEventListener("click", doDownload);
+  downloadBtn2.addEventListener("click", doDownload);
+  if (quickSaveBtn) {
+    quickSaveBtn.addEventListener("click", doDownload);
+  }
+
+  sendToPdfBtn.addEventListener("click", () => {
+    if (!originalImage || !window.DocuApp.imageToPdfQueueHook) return;
+    exportFinalCanvas().toBlob(
+      (blob) => {
+        if (!blob) return;
+        const fname = `${(outNameInput.value || "edited-image").trim()}.png`;
+        const file = new File([blob], fname, { type: "image/png" });
+        window.DocuApp.imageToPdfQueueHook([file]);
+        switchTab("image-to-pdf");
+        showToast("Edited image added to Image → PDF queue!", "success");
+      },
+      "image/png"
+    );
+  });
+})();
