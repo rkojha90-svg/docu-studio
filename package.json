@@ -1,0 +1,9 @@
+{
+  "name": "docu-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DocuStudio — Android Material-3 style Document Scanner, Image Editor & PDF/Word/Excel Converter",
+  "scripts": {
+    "build": "node scripts/fetch-vendor.mjs"
+  }
+}

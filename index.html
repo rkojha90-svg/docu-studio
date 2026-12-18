@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuStudio — Scanner, Image Editor &amp; PDF / Word / Excel App</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="appFrame" class="android-shell">
+    <!-- Android Material 3 Top App Bar -->
+    <header class="top-app-bar">
+      <div class="top-bar-left">
+        <button id="appBackBtn" class="icon-btn hidden" type="button" title="Back to Home" aria-label="Back to Home">←</button>
+        <div class="brand-logo" aria-hidden="true">DS</div>
+        <div class="top-title-wrap">
+          <div id="topBarTitle" class="top-bar-title">DocuStudio</div>
+          <div id="topBarSub" class="top-bar-sub">Scanner • Editor • PDF • Word • Excel</div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <button id="phoneModeBtn" class="pill-btn" type="button" title="Toggle Android Phone Frame">📱 Phone View</button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle Light/Dark Mode" aria-label="Toggle Theme">☀️</button>
+      </div>
+    </header>
+
+    <!-- Scrollable App Body -->
+    <main class="main-content">
+      <!-- 0. ANDROID HOME DASHBOARD -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="hero-banner">
+          <div>
+            <span class="hero-pill">🔒 100% Offline &amp; Private</span>
+            <h1>All-in-One Document Studio</h1>
+            <p>Scan documents, resize &amp; edit images, and convert PDF, Word, Excel effortlessly.</p>
+          </div>
+          <button class="btn btn-primary btn-lg" type="button" data-tab-jump="scanner">📷 Quick Scan</button>
+        </div>
+
+        <h2 class="section-label">Tools &amp; Converters</h2>
+        <div class="android-grid">
+          <button class="tile-card tile-teal" type="button" data-tab-jump="scanner">
+            <div class="tile-icon">📷</div>
+            <div class="tile-title">Document Scanner</div>
+            <div class="tile-desc">Hardware WIA, Camera, 4-Corner Straighten &amp; B&amp;W/Magic Filter</div>
+          </button>
+
+          <button class="tile-card tile-indigo" type="button" data-tab-jump="image-editor">
+            <div class="tile-icon">🎨</div>
+            <div class="tile-title">Image Resize &amp; Edit</div>
+            <div class="tile-desc">Crop, Rotate, Filters, Text, Draw &amp; Format Export</div>
+          </button>
+
+          <button class="tile-card tile-amber" type="button" data-tab-jump="image-to-pdf">
+            <div class="tile-icon">🖼️</div>
+            <div class="tile-title">Image → PDF</div>
+            <div class="tile-desc">Merge multiple photos into A4 / Letter PDF</div>
+          </button>
+
+          <button class="tile-card tile-blue" type="button" data-tab-jump="pdf-to-word">
+            <div class="tile-icon">📄</div>
+            <div class="tile-title">PDF → Word</div>
+            <div class="tile-desc">Smart text, tables &amp; visual pages to .docx</div>
+          </button>
+
+          <button class="tile-card tile-purple" type="button" data-tab-jump="word-to-pdf">
+            <div class="tile-icon">📝</div>
+            <div class="tile-title">Word → PDF</div>
+            <div class="tile-desc">Convert .docx with tables &amp; images to PDF</div>
+          </button>
+
+          <button class="tile-card tile-green" type="button" data-tab-jump="excel-to-pdf">
+            <div class="tile-icon">📊</div>
+            <div class="tile-title">Excel → PDF</div>
+            <div class="tile-desc">Multi-sheet .xlsx / .csv to clean vector PDF</div>
+          </button>
+
+          <button class="tile-card tile-rose" type="button" data-tab-jump="pdf-to-excel">
+            <div class="tile-icon">📈</div>
+            <div class="tile-title">PDF → Excel</div>
+            <div class="tile-desc">Extract PDF tables to .xlsx &amp; .csv with preview</div>
+          </button>
+        </div>
+
+        <div class="card workflow-card">
+          <h3 class="card-title">⚡ Easy Complex Workflows</h3>
+          <div class="workflow-chips">
+            <span class="wf-chip">📷 Scan Bill/Page → Flatten &amp; Magic Color → Multi-Page PDF</span>
+            <span class="wf-chip">🎨 Resize/Crop ID Photo → Send directly to Image → PDF</span>
+            <span class="wf-chip">📄 Multi-Page PDF → Extract Tables → .xlsx / .docx</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. DOCUMENT SCANNER -->
+      <section id="tab-scanner" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Document Scanner</h1>
+            <p>Scan via Windows Physical Scanner, Webcam, or Photo — straighten 4 corners, enhance &amp; save multi-page PDF.</p>
+          </div>
+          <div class="header-actions">
+            <button id="scStartCamBtn" class="btn btn-secondary" type="button">📸 Open Camera</button>
+            <label class="btn btn-secondary" for="scFileInput">🖼️ Upload Photo</label>
+            <input id="scFileInput" type="file" accept="image/*" multiple hidden />
+            <button id="scAddPageBtn" class="btn btn-secondary" type="button" disabled>+ Add to Pages</button>
+            <button id="scSavePdfBtn" class="btn btn-primary" type="button" disabled>📄 Save Scanned PDF</button>
+          </div>
+        </header>
+
+        <!-- Physical Windows WIA Scanner Bar -->
+        <div class="card wia-bar">
+          <div class="wia-info">
+            <span class="wia-badge" id="scWiaStatus">Checking Windows Scanners...</span>
+            <select id="scWiaDevice" class="wia-select" aria-label="Select Physical Scanner">
+              <option value="">Default Windows Scanner</option>
+            </select>
+            <select id="scWiaDpi" class="wia-select-sm" aria-label="Scan DPI">
+              <option value="150">150 DPI (Fast)</option>
+              <option value="200" selected>200 DPI (Standard)</option>
+              <option value="300">300 DPI (High)</option>
+            </select>
+            <select id="scWiaColor" class="wia-select-sm" aria-label="Hardware Color">
+              <option value="color" selected>Color</option>
+              <option value="gray">Grayscale</option>
+              <option value="bw">B&amp;W Text</option>
+            </select>
+          </div>
+          <div class="wia-actions">
+            <button id="scRefreshWiaBtn" class="btn btn-ghost btn-sm" type="button">↻ Refresh</button>
+            <button id="scHardwareScanBtn" class="btn btn-primary btn-sm" type="button">🖨️ Scan from Device</button>
+          </div>
+        </div>
+
+        <div class="editor-grid">
+          <!-- Scanner Stage -->
+          <div class="card stage-card">
+            <div id="scDropzone" class="dropzone stage-dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">📷📄</div>
+                <h3>Scan a Document or Drop a Page Photo</h3>
+                <p>Use your Windows Physical Scanner, live Webcam, or upload tilted phone photos to straighten &amp; clean</p>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                  <button id="scStartCamBtn2" class="btn btn-primary" type="button">📸 Use Camera</button>
+                  <label class="btn btn-secondary" for="scFileInput">📁 Choose Photo</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Webcam View -->
+            <div id="scCamWrap" class="cam-wrap hidden">
+              <div class="cam-controls-top">
+                <select id="scCamSelect" aria-label="Camera"></select>
+                <button id="scCloseCamBtn" class="btn btn-ghost btn-sm" type="button">✕ Close Camera</button>
+              </div>
+              <video id="scVideo" autoplay playsinline muted></video>
+              <div class="cam-capture-bar">
+                <button id="scCaptureBtn" class="btn btn-primary btn-lg" type="button">📸 Capture Document Page</button>
+              </div>
+            </div>
+
+            <!-- Active Scan Canvas & 4-Corner Overlay -->
+            <div id="scStageWrap" class="canvas-stage hidden">
+              <div class="canvas-container" id="scCanvasContainer">
+                <canvas id="scCanvas"></canvas>
+                <svg id="scQuadSvg" class="quad-svg hidden" aria-hidden="true">
+                  <polygon id="scQuadPoly" points="" />
+                </svg>
+                <div id="scHandlesLayer" class="handles-layer hidden">
+                  <div class="quad-handle" data-corner="0" title="Top-Left"></div>
+                  <div class="quad-handle" data-corner="1" title="Top-Right"></div>
+                  <div class="quad-handle" data-corner="2" title="Bottom-Right"></div>
+                  <div class="quad-handle" data-corner="3" title="Bottom-Left"></div>
+                </div>
+              </div>
+              <div class="stage-meta">
+                <span id="scMetaInfo">Ready</span>
+                <span id="scQueueBadge">0 page(s) in PDF queue</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scanner Controls -->
+          <div class="card controls-card">
+            <div class="control-group">
+              <label class="group-title">1. Perspective Straighten</label>
+              <p class="hint">Drag the 4 cyan corners onto your document's edges, then click Flatten.</p>
+              <div class="btn-grid-2">
+                <button id="scToggleQuadBtn" class="btn btn-secondary" type="button" disabled>📐 Edit 4 Corners</button>
+                <button id="scFlattenBtn" class="btn btn-primary" type="button" disabled>✨ Flatten Page</button>
+              </div>
+              <div class="btn-grid-2">
+                <button id="scRotLeftBtn" class="btn btn-secondary" type="button" disabled>↺ -90°</button>
+                <button id="scRotRightBtn" class="btn btn-secondary" type="button" disabled>↻ +90°</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="group-title">2. Document Scan Filter</label>
+              <div class="preset-chips">
+                <button class="chip sc-filter-btn active" type="button" data-scfilter="original">Original</button>
+                <button class="chip sc-filter-btn" type="button" data-scfilter="magic">Magic Color</button>
+                <button class="chip sc-filter-btn" type="button" data-scfilter="bw">B&amp;W Document</button>
+                <button class="chip sc-filter-btn" type="button" data-scfilter="gray">Grayscale</button>
+              </div>
+              <div class="field" style="margin-top:8px;">
+                <label>Contrast / Crispness: <strong id="scStrengthVal">55%</strong></label>
+                <input id="scStrength" type="range" min="10" max="100" value="55" />
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="group-title">3. Scanned Pages Queue (<span id="scPageCountNum">0</span>)</label>
+              <div id="scQueueList" class="scan-queue-list">
+                <div class="hint">Add pages to build a multi-page scanned PDF.</div>
+              </div>
+              <div class="btn-grid-2" style="margin-top:6px;">
+                <button id="scDownloadImgBtn" class="btn btn-secondary btn-sm" type="button" disabled>⬇ Save PNG</button>
+                <button id="scSendEditorBtn" class="btn btn-secondary btn-sm" type="button" disabled>🎨 Edit in Studio</button>
+              </div>
+              <button id="scSendPdfWordBtn" class="btn btn-ghost btn-sm full-width" type="button" disabled>📄 Send Scanned PDF → Word</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OCR: Read Printed / Handwritten Notes & Select Word or Excel -->
+        <div class="card ocr-card">
+          <div class="preview-bar">
+            <div>
+              <strong>✍️ Read Text / Handwriting (OCR)</strong>
+              <span class="hint" style="margin-left:8px;">Photo/Scan se text padh kar seedha Word ya Excel me badlein</span>
+            </div>
+            <div class="inline-controls">
+              <select id="scOcrEngine" aria-label="OCR Engine">
+                <option value="win" selected>Windows OCR (Fast Offline - English)</option>
+                <option value="tess-eng">Tesseract OCR (English - Handwritten/Notes)</option>
+                <option value="tess-hin">Tesseract OCR (Hindi + English)</option>
+              </select>
+              <button id="scRunOcrBtn" class="btn btn-primary btn-sm" type="button" disabled>🔍 Read Text Now</button>
+            </div>
+          </div>
+          <textarea id="scOcrText" class="ocr-textarea" rows="6" placeholder="Scan ya photo upload karne ke baad 'Read Text Now' dabayein. Yahan aap text check/edit karke neeche se Word ya Excel select kar sakte hain..."></textarea>
+          <div class="ocr-actions-bar">
+            <span id="scOcrMeta" class="hint">Tip: Clear handwriting ke liye 'Magic Color' ya 'B&amp;W Document' filter lagakar Read karein.</span>
+            <div class="header-actions">
+              <button id="scOcrCopyBtn" class="btn btn-ghost btn-sm" type="button" disabled>📋 Copy</button>
+              <button id="scOcrWordBtn" class="btn btn-secondary btn-sm" type="button" disabled>📝 Select Word (.docx)</button>
+              <button id="scOcrExcelBtn" class="btn btn-primary btn-sm" type="button" disabled>📊 Select Excel (.xlsx)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. IMAGE RESIZE & EDIT -->
+      <section id="tab-image-editor" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Image Resize &amp; Editor</h1>
+            <p>Resize, crop, rotate, apply filters, add text/watermark, draw, and export in PNG, JPG, or WEBP.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="ieFileInput">📁 Open Image</label>
+            <input id="ieFileInput" type="file" accept="image/*" hidden />
+            <button id="ieUndoBtn" class="btn btn-ghost" type="button" disabled>↩ Undo</button>
+            <button id="ieResetBtn" class="btn btn-ghost" type="button" disabled>↺ Reset All</button>
+            <button id="ieSendToPdfBtn" class="btn btn-secondary" type="button" disabled>🖼️ Send to Image→PDF</button>
+            <button id="ieDownloadBtn" class="btn btn-primary" type="button" disabled>⬇ Download</button>
+          </div>
+        </header>
+
+        <div class="editor-grid">
+          <div class="card stage-card">
+            <div id="ieDropzone" class="dropzone stage-dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">🖼️</div>
+                <h3>Drop an image here or click "Open Image"</h3>
+                <p>Supports PNG, JPG, WEBP, BMP, GIF</p>
+                <label class="btn btn-primary" for="ieFileInput">Choose Image</label>
+              </div>
+            </div>
+
+            <div id="ieCanvasWrap" class="canvas-stage hidden">
+              <div class="canvas-container" id="ieCanvasContainer">
+                <canvas id="ieCanvas"></canvas>
+                <div id="ieCropOverlay" class="crop-overlay hidden">
+                  <div id="ieCropBox" class="crop-box">
+                    <div class="crop-grid"></div>
+                    <span class="crop-handle nw" data-handle="nw"></span>
+                    <span class="crop-handle ne" data-handle="ne"></span>
+                    <span class="crop-handle sw" data-handle="sw"></span>
+                    <span class="crop-handle se" data-handle="se"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="stage-meta">
+                <span id="ieMetaInfo">0 × 0 px</span>
+                <span id="ieEstSize">Est. size: —</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card controls-card">
+            <div class="subtabs">
+              <button class="subtab active" data-subtab="resize">Resize</button>
+              <button class="subtab" data-subtab="crop">Crop</button>
+              <button class="subtab" data-subtab="adjust">Filters</button>
+              <button class="subtab" data-subtab="overlay">Text/Draw</button>
+              <button class="subtab" data-subtab="export">Export</button>
+            </div>
+
+            <div class="subtab-pane active" data-pane="resize">
+              <div class="control-group">
+                <label class="group-title">Quick Size &amp; Form Presets (1-Click)</label>
+                <div class="field">
+                  <select id="ieQuickPreset" aria-label="Quick Size Preset">
+                    <option value="">-- Select Ready Size (Length × Width &amp; KB) --</option>
+                    <option value="413x531|40">Passport Photo (413×531 px • ~40 KB)</option>
+                    <option value="200x230|18">PAN / Aadhaar Photo (200×230 px • ~18 KB)</option>
+                    <option value="300x400|35">Govt Exam Photo (300×400 px • ~35 KB)</option>
+                    <option value="300x100|15">Signature Scan (300×100 px • ~15 KB)</option>
+                    <option value="240x240|20">Thumb Impression (240×240 px • ~20 KB)</option>
+                    <option value="1240x1754|150">A4 Document Page (1240×1754 px • ~150 KB)</option>
+                    <option value="1080x1080|120">Square / Social (1080×1080 px • ~120 KB)</option>
+                    <option value="1280x720|120">HD (1280×720 px • ~120 KB)</option>
+                    <option value="1920x1080|200">Full HD (1920×1080 px • ~200 KB)</option>
+                  </select>
+                </div>
+                <label class="group-title" style="margin-top:4px;">Dimensions (Length &amp; Width)</label>
+                <div class="row-2">
+                  <div class="field">
+                    <label for="ieWidth">Width (px)</label>
+                    <input id="ieWidth" type="number" min="1" max="12000" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="ieHeight">Height / Length (px)</label>
+                    <input id="ieHeight" type="number" min="1" max="12000" value="0" />
+                  </div>
+                </div>
+                <label class="checkbox-row">
+                  <input id="ieLockAspect" type="checkbox" checked />
+                  <span>Lock Aspect Ratio</span>
+                </label>
+                <div class="field">
+                  <label for="ieScalePct">Scale Percentage: <strong id="ieScalePctVal">100%</strong></label>
+                  <input id="ieScalePct" type="range" min="10" max="200" value="100" />
+                </div>
+                <div class="preset-chips">
+                  <button class="chip" type="button" data-preset="413x531|40">Passport</button>
+                  <button class="chip" type="button" data-preset="300x100|15">Signature</button>
+                  <button class="chip" type="button" data-preset="1080x1080|120">1080×1080</button>
+                  <button class="chip" type="button" data-preset="1920x1080|200">Full HD</button>
+                  <button class="chip" type="button" data-preset="50%">50%</button>
+                </div>
+
+                <label class="group-title" style="margin-top:6px;">Target File Size (Min 10 KB)</label>
+                <div class="preset-chips">
+                  <button class="chip ie-kb-chip active" type="button" data-kb="">Auto</button>
+                  <button class="chip ie-kb-chip" type="button" data-kb="10">10 KB</button>
+                  <button class="chip ie-kb-chip" type="button" data-kb="20">20 KB</button>
+                  <button class="chip ie-kb-chip" type="button" data-kb="50">50 KB</button>
+                  <button class="chip ie-kb-chip" type="button" data-kb="100">100 KB</button>
+                  <button class="chip ie-kb-chip" type="button" data-kb="200">200 KB</button>
+                </div>
+                <div class="row-2" style="align-items:center;">
+                  <div class="field" style="margin:0;">
+                    <label for="ieTargetKb">Max Size (KB)</label>
+                    <input id="ieTargetKb" type="number" min="10" max="10240" placeholder="e.g. 20" />
+                  </div>
+                  <label class="checkbox-row" style="margin-top:18px;">
+                    <input id="ieMin10Kb" type="checkbox" checked />
+                    <span>Min 10 KB</span>
+                  </label>
+                </div>
+
+                <div class="btn-grid-2">
+                  <button id="ieApplyResizeBtn" class="btn btn-secondary" type="button">✓ Apply Resize</button>
+                  <button id="ieQuickSaveBtn" class="btn btn-primary" type="button">⚡ Quick Download</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label class="group-title">Rotate &amp; Flip</label>
+                <div class="btn-grid-2">
+                  <button id="ieRotLeftBtn" class="btn btn-secondary" type="button">↺ Rotate -90°</button>
+                  <button id="ieRotRightBtn" class="btn btn-secondary" type="button">↻ Rotate +90°</button>
+                  <button id="ieFlipHBtn" class="btn btn-secondary" type="button">⇄ Flip Horiz</button>
+                  <button id="ieFlipVBtn" class="btn btn-secondary" type="button">⇅ Flip Vert</button>
+                </div>
+                <div class="field" style="margin-top:10px;">
+                  <label for="ieFineRotate">Fine Angle: <strong id="ieFineRotateVal">0°</strong></label>
+                  <input id="ieFineRotate" type="range" min="-45" max="45" value="0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-pane="crop">
+              <div class="control-group">
+                <label class="group-title">Interactive Crop</label>
+                <p class="hint">Enable crop mode, drag the box or corners on the image, then click Apply Crop.</p>
+                <div class="field">
+                  <label for="ieCropAspect">Aspect Ratio</label>
+                  <select id="ieCropAspect">
+                    <option value="free">Freeform</option>
+                    <option value="1">1:1 (Square)</option>
+                    <option value="1.3333">4:3 (Standard)</option>
+                    <option value="1.7777">16:9 (Widescreen)</option>
+                    <option value="0.75">3:4 (Portrait)</option>
+                    <option value="0.7777">7:9 (Passport)</option>
+                  </select>
+                </div>
+                <div class="btn-grid-2">
+                  <button id="ieToggleCropBtn" class="btn btn-secondary" type="button">✂ Start Crop</button>
+                  <button id="ieApplyCropBtn" class="btn btn-primary" type="button" disabled>✓ Apply Crop</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-pane="adjust">
+              <div class="control-group">
+                <label class="group-title">Quick Filter Presets</label>
+                <div class="preset-chips">
+                  <button class="chip ie-filter-preset" type="button" data-filter="none">Original</button>
+                  <button class="chip ie-filter-preset" type="button" data-filter="vivid">Vivid</button>
+                  <button class="chip ie-filter-preset" type="button" data-filter="bw">B&amp;W</button>
+                  <button class="chip ie-filter-preset" type="button" data-filter="vintage">Vintage</button>
+                  <button class="chip ie-filter-preset" type="button" data-filter="warm">Warm</button>
+                  <button class="chip ie-filter-preset" type="button" data-filter="cool">Cool</button>
+                </div>
+              </div>
+              <div class="control-group">
+                <label class="group-title">Color Adjustments</label>
+                <div class="field">
+                  <label>Brightness: <strong id="ieBrightVal">100%</strong></label>
+                  <input id="ieBright" type="range" min="20" max="200" value="100" />
+                </div>
+                <div class="field">
+                  <label>Contrast: <strong id="ieContrastVal">100%</strong></label>
+                  <input id="ieContrast" type="range" min="20" max="200" value="100" />
+                </div>
+                <div class="field">
+                  <label>Saturation: <strong id="ieSaturateVal">100%</strong></label>
+                  <input id="ieSaturate" type="range" min="0" max="200" value="100" />
+                </div>
+                <div class="field">
+                  <label>Blur: <strong id="ieBlurVal">0px</strong></label>
+                  <input id="ieBlur" type="range" min="0" max="12" step="0.5" value="0" />
+                </div>
+                <div class="field">
+                  <label>Grayscale: <strong id="ieGrayVal">0%</strong></label>
+                  <input id="ieGray" type="range" min="0" max="100" value="0" />
+                </div>
+                <div class="field">
+                  <label>Sepia: <strong id="ieSepiaVal">0%</strong></label>
+                  <input id="ieSepia" type="range" min="0" max="100" value="0" />
+                </div>
+                <label class="checkbox-row">
+                  <input id="ieInvert" type="checkbox" />
+                  <span>Invert Colors</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-pane="overlay">
+              <div class="control-group">
+                <label class="group-title">Add Text / Watermark</label>
+                <div class="field">
+                  <label for="ieTextStr">Text</label>
+                  <input id="ieTextStr" type="text" placeholder="e.g. CONFIDENTIAL or Name" />
+                </div>
+                <div class="row-2">
+                  <div class="field">
+                    <label for="ieTextSize">Size (px)</label>
+                    <input id="ieTextSize" type="number" min="10" max="300" value="42" />
+                  </div>
+                  <div class="field">
+                    <label for="ieTextColor">Color</label>
+                    <input id="ieTextColor" type="color" value="#ffffff" />
+                  </div>
+                </div>
+                <div class="row-2">
+                  <div class="field">
+                    <label for="ieTextPos">Position</label>
+                    <select id="ieTextPos">
+                      <option value="center">Center</option>
+                      <option value="bottom-right" selected>Bottom Right</option>
+                      <option value="bottom-left">Bottom Left</option>
+                      <option value="top-right">Top Right</option>
+                      <option value="top-left">Top Left</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="ieTextOpacity">Opacity: <strong id="ieTextOpVal">85%</strong></label>
+                    <input id="ieTextOpacity" type="range" min="10" max="100" value="85" />
+                  </div>
+                </div>
+                <button id="ieApplyTextBtn" class="btn btn-secondary full-width" type="button">Stamp Text onto Image</button>
+              </div>
+
+              <div class="control-group">
+                <label class="group-title">Freehand Brush</label>
+                <div class="row-2">
+                  <div class="field">
+                    <label for="ieBrushColor">Brush Color</label>
+                    <input id="ieBrushColor" type="color" value="#ef4444" />
+                  </div>
+                  <div class="field">
+                    <label for="ieBrushSize">Size: <strong id="ieBrushSizeVal">6px</strong></label>
+                    <input id="ieBrushSize" type="range" min="2" max="40" value="6" />
+                  </div>
+                </div>
+                <button id="ieToggleDrawBtn" class="btn btn-secondary full-width" type="button">✏️ Enable Draw Mode</button>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-pane="export">
+              <div class="control-group">
+                <label class="group-title">Export Format &amp; Quality</label>
+                <div class="field">
+                  <label for="ieFormat">Output Format</label>
+                  <select id="ieFormat">
+                    <option value="image/jpeg" selected>JPEG (Best for KB Size &amp; Photos)</option>
+                    <option value="image/png">PNG (Lossless, Transparency)</option>
+                    <option value="image/webp">WEBP (Modern Compressed)</option>
+                  </select>
+                </div>
+                <div class="field" id="ieQualityGroup">
+                  <label for="ieQuality">Quality: <strong id="ieQualityVal">92%</strong></label>
+                  <input id="ieQuality" type="range" min="10" max="100" value="92" />
+                </div>
+                <div class="field">
+                  <label for="ieOutName">Output Filename</label>
+                  <input id="ieOutName" type="text" value="edited-image" />
+                </div>
+                <button id="ieDownloadBtn2" class="btn btn-primary full-width" type="button">⬇ Download Edited Image</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. IMAGE TO PDF -->
+      <section id="tab-image-to-pdf" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Image → PDF Converter</h1>
+            <p>Combine one or multiple images (JPG, PNG, WEBP, BMP) into a single high-quality PDF.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="i2pFileInput">+ Add Images</label>
+            <input id="i2pFileInput" type="file" accept="image/*" multiple hidden />
+            <button id="i2pClearBtn" class="btn btn-ghost" type="button" disabled>🗑 Clear</button>
+            <button id="i2pConvertBtn" class="btn btn-primary" type="button" disabled>📄 Create PDF</button>
+          </div>
+        </header>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div id="i2pDropzone" class="dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">🖼️➡️📄</div>
+                <h3>Drop images here or click "+ Add Images"</h3>
+                <p>Select multiple images — reorder or rotate before generating PDF</p>
+                <label class="btn btn-primary" for="i2pFileInput">Select Images</label>
+              </div>
+            </div>
+            <div id="i2pList" class="image-queue hidden"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">PDF Page Settings</h3>
+            <div class="field">
+              <label for="i2pPageSize">Page Size</label>
+              <select id="i2pPageSize">
+                <option value="a4" selected>A4 (210 × 297 mm)</option>
+                <option value="letter">US Letter (8.5 × 11 in)</option>
+                <option value="legal">US Legal (8.5 × 14 in)</option>
+                <option value="fit">Fit to Each Image Size</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="i2pOrientation">Orientation</label>
+              <select id="i2pOrientation">
+                <option value="auto" selected>Auto (Match Each Image)</option>
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="i2pMargin">Page Margin</label>
+              <select id="i2pMargin">
+                <option value="0">None (Edge to Edge)</option>
+                <option value="20" selected>Small (7mm)</option>
+                <option value="40">Medium (14mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="i2pQuality">Image Compression: <strong id="i2pQualityVal">90%</strong></label>
+              <input id="i2pQuality" type="range" min="40" max="100" value="90" />
+            </div>
+            <div class="field">
+              <label for="i2pOutName">Output Filename</label>
+              <input id="i2pOutName" type="text" value="images-combined.pdf" />
+            </div>
+            <div class="info-box" id="i2pSummary">No images added yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PDF TO WORD -->
+      <section id="tab-pdf-to-word" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>PDF → Word (.docx)</h1>
+            <p>Extract text, headings, paragraphs &amp; tables into an editable Word file, or preserve exact page visuals.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="p2wFileInput">📁 Choose PDF</label>
+            <input id="p2wFileInput" type="file" accept="application/pdf,.pdf" hidden />
+            <button id="p2wConvertBtn" class="btn btn-primary" type="button" disabled>⬇ Convert &amp; Download .docx</button>
+          </div>
+        </header>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div id="p2wDropzone" class="dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">📄➡️📝</div>
+                <h3>Drop a PDF file here</h3>
+                <p>Converts multi-page PDFs into standard .docx documents</p>
+                <label class="btn btn-primary" for="p2wFileInput">Select PDF</label>
+              </div>
+            </div>
+            <div id="p2wPreviewWrap" class="hidden">
+              <div class="preview-bar">
+                <strong id="p2wFileInfo">document.pdf</strong>
+                <span id="p2wPageCount" class="badge">0 pages</span>
+              </div>
+              <div id="p2wPreviewContent" class="doc-extract-preview"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Conversion Mode</h3>
+            <div class="field">
+              <label for="p2wMode">Output Structure</label>
+              <select id="p2wMode">
+                <option value="smart" selected>Smart Editable Text &amp; Tables (Best for text PDFs)</option>
+                <option value="visual">Exact Visual Pages (High-DPI images in Word — Best for scanned PDFs)</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="p2wPageBreaks" type="checkbox" checked />
+              <span>Keep Page Breaks between PDF pages</span>
+            </label>
+            <div class="field" id="p2wScaleField">
+              <label for="p2wImageScale">Visual Render Quality (for Visual mode)</label>
+              <select id="p2wImageScale">
+                <option value="1.5">Standard (1.5x, smaller file)</option>
+                <option value="2" selected>High (2.0x, crisp)</option>
+              </select>
+            </div>
+            <div class="info-box">
+              <strong>Tip:</strong> Agar PDF text-based hai to <em>Smart Editable Text &amp; Tables</em> chunein. Agar PDF scanned photo hai to <em>Exact Visual Pages</em> best rahega.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. WORD TO PDF -->
+      <section id="tab-word-to-pdf" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Word (.docx) → PDF</h1>
+            <p>Convert Word documents (.docx) with headings, tables, lists, and embedded images to PDF.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="w2pFileInput">📁 Choose .docx</label>
+            <input id="w2pFileInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+            <button id="w2pPrintBtn" class="btn btn-secondary" type="button" disabled>🖨️ Vector Print PDF</button>
+            <button id="w2pConvertBtn" class="btn btn-primary" type="button" disabled>⬇ Download PDF</button>
+          </div>
+        </header>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div id="w2pDropzone" class="dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">📝➡️📄</div>
+                <h3>Drop a Word (.docx) file here</h3>
+                <p>Live formatted preview appears here before saving PDF</p>
+                <label class="btn btn-primary" for="w2pFileInput">Select .docx File</label>
+              </div>
+            </div>
+            <div id="w2pPreviewWrap" class="hidden">
+              <div class="preview-bar">
+                <strong id="w2pFileInfo">document.docx</strong>
+                <span id="w2pStatusBadge" class="badge">Ready</span>
+              </div>
+              <div class="a4-preview-scroller">
+                <div id="w2pRenderStage" class="word-a4-page"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">PDF Output Options</h3>
+            <div class="field">
+              <label for="w2pPageSize">Page Size</label>
+              <select id="w2pPageSize">
+                <option value="a4" selected>A4 (210 × 297 mm)</option>
+                <option value="letter">US Letter (8.5 × 11 in)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="w2pMargin">Page Margin (mm)</label>
+              <select id="w2pMargin">
+                <option value="10">Narrow (10 mm)</option>
+                <option value="15" selected>Normal (15 mm)</option>
+                <option value="22">Wide (22 mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="w2pFontScale">Font Scale: <strong id="w2pFontScaleVal">100%</strong></label>
+              <input id="w2pFontScale" type="range" min="75" max="130" value="100" />
+            </div>
+            <div class="info-box">
+              <strong>Two Export Options:</strong><br />
+              • <strong>Download PDF</strong>: Direct `.pdf` file download (supports Hindi/Unicode &amp; images).<br />
+              • <strong>Vector Print PDF</strong>: Opens browser's Save-as-PDF for selectable vector text.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. EXCEL TO PDF -->
+      <section id="tab-excel-to-pdf" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Excel → PDF Converter</h1>
+            <p>Convert Excel spreadsheets (.xlsx, .xls, .csv) into crisp, paginated vector PDF tables.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="e2pFileInput">📁 Choose Excel / CSV</label>
+            <input id="e2pFileInput" type="file" accept=".xlsx,.xls,.csv,.ods" hidden />
+            <button id="e2pConvertBtn" class="btn btn-primary" type="button" disabled>⬇ Download PDF</button>
+          </div>
+        </header>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div id="e2pDropzone" class="dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">📊➡️📄</div>
+                <h3>Drop an Excel (.xlsx / .xls / .csv) file here</h3>
+                <p>Supports multi-sheet workbooks with live sheet preview</p>
+                <label class="btn btn-primary" for="e2pFileInput">Select Spreadsheet</label>
+              </div>
+            </div>
+            <div id="e2pPreviewWrap" class="hidden">
+              <div class="preview-bar">
+                <strong id="e2pFileInfo">workbook.xlsx</strong>
+                <div class="inline-controls">
+                  <label for="e2pPreviewSheet">Preview Sheet:</label>
+                  <select id="e2pPreviewSheet"></select>
+                </div>
+              </div>
+              <div id="e2pTablePreview" class="table-scroll"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">PDF Table Settings</h3>
+            <div class="field">
+              <label for="e2pSheetMode">Sheets to Export</label>
+              <select id="e2pSheetMode">
+                <option value="all" selected>All Sheets in Workbook</option>
+                <option value="current">Only Selected Preview Sheet</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="e2pPageSize">Page Size</label>
+              <select id="e2pPageSize">
+                <option value="a4" selected>A4</option>
+                <option value="letter">Letter</option>
+                <option value="a3">A3 (Wide Tables)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="e2pOrientation">Orientation</label>
+              <select id="e2pOrientation">
+                <option value="auto" selected>Auto (Landscape for wide tables)</option>
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="e2pTheme">Table Style</label>
+              <select id="e2pTheme">
+                <option value="grid" selected>Grid (Full Borders)</option>
+                <option value="striped">Striped Rows</option>
+                <option value="plain">Plain Minimal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="e2pFontSize">Font Size: <strong id="e2pFontSizeVal">9pt</strong></label>
+              <input id="e2pFontSize" type="range" min="6" max="12" value="9" />
+            </div>
+            <label class="checkbox-row">
+              <input id="e2pHeaderRow" type="checkbox" checked />
+              <span>Treat First Row as Table Header</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. PDF TO EXCEL -->
+      <section id="tab-pdf-to-excel" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>PDF → Excel (.xlsx)</h1>
+            <p>Extract rows and columns from PDF documents into structured Excel spreadsheets.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="p2eFileInput">📁 Choose PDF</label>
+            <input id="p2eFileInput" type="file" accept="application/pdf,.pdf" hidden />
+            <button id="p2eCsvBtn" class="btn btn-secondary" type="button" disabled>⬇ Download .csv</button>
+            <button id="p2eConvertBtn" class="btn btn-primary" type="button" disabled>⬇ Download .xlsx</button>
+          </div>
+        </header>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div id="p2eDropzone" class="dropzone">
+              <div class="dropzone-inner">
+                <div class="dz-icon">📄➡️📈</div>
+                <h3>Drop a PDF file here</h3>
+                <p>Automatically aligns text coordinates into spreadsheet columns &amp; rows</p>
+                <label class="btn btn-primary" for="p2eFileInput">Select PDF</label>
+              </div>
+            </div>
+            <div id="p2ePreviewWrap" class="hidden">
+              <div class="preview-bar">
+                <strong id="p2eFileInfo">table.pdf</strong>
+                <div class="inline-controls">
+                  <label for="p2ePreviewPage">Page:</label>
+                  <select id="p2ePreviewPage"></select>
+                </div>
+              </div>
+              <div id="p2eTablePreview" class="table-scroll"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Extraction Tuning</h3>
+            <div class="field">
+              <label for="p2eSheetMode">Excel Sheet Layout</label>
+              <select id="p2eSheetMode">
+                <option value="per-page" selected>One Sheet per PDF Page</option>
+                <option value="single">Combine All Pages into One Sheet</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="p2eRowTol">Row Grouping Tolerance: <strong id="p2eRowTolVal">4px</strong></label>
+              <input id="p2eRowTol" type="range" min="1" max="15" value="4" />
+            </div>
+            <div class="field">
+              <label for="p2eColGap">Column Split Sensitivity: <strong id="p2eColGapVal">14px</strong></label>
+              <input id="p2eColGap" type="range" min="4" max="40" value="14" />
+            </div>
+            <label class="checkbox-row">
+              <input id="p2eAutoNumbers" type="checkbox" checked />
+              <span>Convert Numeric Cells to Excel Numbers</span>
+            </label>
+            <div class="info-box">
+              <strong>Live Preview:</strong> Sliders adjust karne par table preview turant update hota hai — download karne se pehle columns verify kar sakte hain.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Android Material 3 Bottom Navigation Bar -->
+    <nav class="bottom-nav" role="tablist" aria-label="App Navigation">
+      <button class="nav-btn active" data-tab="home" role="tab" aria-selected="true">
+        <span class="nav-pill"><span class="nav-icon">🏠</span></span>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-btn" data-tab="scanner" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">📷</span></span>
+        <span class="nav-label">Scanner</span>
+      </button>
+      <button class="nav-btn" data-tab="image-editor" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">🎨</span></span>
+        <span class="nav-label">Edit</span>
+      </button>
+      <button class="nav-btn" data-tab="image-to-pdf" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">🖼️</span></span>
+        <span class="nav-label">Img→PDF</span>
+      </button>
+      <button class="nav-btn" data-tab="pdf-to-word" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">📄</span></span>
+        <span class="nav-label">PDF→Word</span>
+      </button>
+      <button class="nav-btn" data-tab="word-to-pdf" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">📝</span></span>
+        <span class="nav-label">Word→PDF</span>
+      </button>
+      <button class="nav-btn" data-tab="excel-to-pdf" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">📊</span></span>
+        <span class="nav-label">XLS→PDF</span>
+      </button>
+      <button class="nav-btn" data-tab="pdf-to-excel" role="tab" aria-selected="false">
+        <span class="nav-pill"><span class="nav-icon">📈</span></span>
+        <span class="nav-label">PDF→XLS</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Busy Overlay -->
+  <div id="busyOverlay" class="busy-overlay hidden" role="status" aria-live="polite">
+    <div class="busy-card">
+      <div class="spinner"></div>
+      <div id="busyText">Processing...</div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Local Offline Vendor Libraries -->
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/mammoth.browser.min.js"></script>
+  <script src="vendor/docx.umd.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="vendor/tesseract.min.js"></script>
+
+  <!-- App Modules -->
+  <script src="js/app.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/image-editor.js"></script>
+  <script src="js/image-to-pdf.js"></script>
+  <script src="js/pdf-to-word.js"></script>
+  <script src="js/word-to-pdf.js"></script>
+  <script src="js/excel-to-pdf.js"></script>
+  <script src="js/pdf-to-excel.js"></script>
+</body>
+</html>
