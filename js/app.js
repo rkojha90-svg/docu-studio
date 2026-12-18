@@ -30,22 +30,64 @@
   const backBtn = document.getElementById("appBackBtn");
   const topTitle = document.getElementById("topBarTitle");
   const topSub = document.getElementById("topBarSub");
+  const segBar = document.getElementById("converterSegBar");
+  const homeScanFab = document.getElementById("homeScanFab");
+  const homeSearchInput = document.getElementById("homeSearchInput");
+  const statusClock = document.getElementById("statusClock");
+
+  const DOC_GROUP = new Set(["image-to-pdf", "pdf-to-word", "word-to-pdf"]);
+  const SHEET_GROUP = new Set(["excel-to-pdf", "pdf-to-excel"]);
+  const CONVERTER_TABS = new Set([...DOC_GROUP, ...SHEET_GROUP]);
+
+  function updateClock() {
+    if (!statusClock) return;
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    statusClock.textContent = `${hh}:${mm}`;
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
 
   function switchTab(tabId) {
     document.querySelectorAll(".nav-btn").forEach((btn) => {
-      const active = btn.dataset.tab === tabId;
+      const grp = btn.dataset.tabGroup;
+      const active =
+        btn.dataset.tab === tabId ||
+        (grp === "docs" && DOC_GROUP.has(tabId)) ||
+        (grp === "sheets" && SHEET_GROUP.has(tabId));
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
     document.querySelectorAll(".tab-panel").forEach((panel) => {
       panel.classList.toggle("active", panel.id === `tab-${tabId}`);
     });
+    if (segBar) {
+      segBar.classList.toggle("hidden", !CONVERTER_TABS.has(tabId));
+      segBar.querySelectorAll(".seg-pill").forEach((p) => {
+        p.classList.toggle("active", p.dataset.tabJump === tabId);
+      });
+    }
+    if (homeScanFab) {
+      homeScanFab.classList.toggle("hidden", tabId !== "home");
+    }
     const meta = TAB_META[tabId] || TAB_META.home;
     if (topTitle) topTitle.textContent = meta.title;
     if (topSub) topSub.textContent = meta.sub;
     if (backBtn) backBtn.classList.toggle("hidden", tabId === "home");
     const scroller = document.querySelector(".main-content");
     if (scroller) scroller.scrollTop = 0;
+  }
+
+  if (homeSearchInput) {
+    homeSearchInput.addEventListener("input", () => {
+      const q = homeSearchInput.value.trim().toLowerCase();
+      document.querySelectorAll("#homeToolsGrid .tile-card").forEach((card) => {
+        const hay = `${card.textContent} ${card.dataset.keywords || ""}`.toLowerCase();
+        const match = !q || hay.includes(q);
+        card.classList.toggle("hidden", !match);
+      });
+    });
   }
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -122,7 +164,42 @@
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
+  function saveBlobToAndroid(blob, filename) {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const dataUrl = String(reader.result || "");
+      const idx = dataUrl.indexOf(",");
+      const b64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+      window.AndroidDownloader.saveBase64File(
+        b64,
+        filename || "document",
+        blob.type || "application/octet-stream"
+      );
+    };
+    reader.readAsDataURL(blob);
+  }
+
+  // Intercept blob: <a download> clicks (from jsPDF.save / XLSX.writeFile) inside Android APK WebView
+  if (window.AndroidDownloader) {
+    const origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.hasAttribute("download") && this.href && this.href.startsWith("blob:")) {
+        const fname = this.getAttribute("download") || "document";
+        fetch(this.href)
+          .then((r) => r.blob())
+          .then((b) => saveBlobToAndroid(b, fname))
+          .catch(() => origAnchorClick.call(this));
+        return;
+      }
+      return origAnchorClick.call(this);
+    };
+  }
+
   function downloadBlob(blob, filename) {
+    if (window.AndroidDownloader) {
+      saveBlobToAndroid(blob, filename);
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

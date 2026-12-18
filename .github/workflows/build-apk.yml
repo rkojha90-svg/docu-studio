@@ -1,0 +1,247 @@
+name: Build DocuStudio Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare www web assets and vendor libraries
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+
+          fs.mkdirSync("www/css", { recursive: true });
+          fs.mkdirSync("www/js", { recursive: true });
+          fs.mkdirSync("www/vendor", { recursive: true });
+
+          function copyFirst(candidates, dest) {
+            for (const c of candidates) {
+              if (fs.existsSync(c)) {
+                fs.copyFileSync(c, dest);
+                console.log("Copied", c, "->", dest);
+                return;
+              }
+            }
+            throw new Error("Missing file: " + candidates.join(" or "));
+          }
+
+          copyFirst(["index.html"], "www/index.html");
+          copyFirst(["css/styles.css", "styles.css"], "www/css/styles.css");
+
+          const jsFiles = [
+            "app.js",
+            "scanner.js",
+            "image-editor.js",
+            "image-to-pdf.js",
+            "pdf-to-word.js",
+            "word-to-pdf.js",
+            "excel-to-pdf.js",
+            "pdf-to-excel.js"
+          ];
+          for (const f of jsFiles) {
+            copyFirst([path.join("js", f), f], path.join("www/js", f));
+          }
+
+          const bridgeScript = `
+          <script>
+          (function () {
+            if (!window.AndroidDownloader) return;
+            function sendBlob(blob, filename) {
+              var r = new FileReader();
+              r.onloadend = function () {
+                var s = String(r.result || "");
+                var i = s.indexOf(",");
+                window.AndroidDownloader.saveBase64File(i >= 0 ? s.slice(i + 1) : s, filename || "document", blob.type || "application/octet-stream");
+              };
+              r.readAsDataURL(blob);
+            }
+            var origClick = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function () {
+              if (this.hasAttribute("download") && this.href && this.href.indexOf("blob:") === 0) {
+                var fname = this.getAttribute("download") || "document";
+                fetch(this.href).then(function (res) { return res.blob(); }).then(function (b) { sendBlob(b, fname); });
+                return;
+              }
+              return origClick.call(this);
+            };
+            if (window.DocuApp) {
+              window.DocuApp.downloadBlob = sendBlob;
+            }
+          })();
+          </script>`;
+          let html = fs.readFileSync("www/index.html", "utf8");
+          if (html.includes("<!-- App Modules -->")) {
+            html = html.replace("<!-- App Modules -->", bridgeScript + "\n  <!-- App Modules -->");
+          } else {
+            html = html.replace("</body>", bridgeScript + "\n</body>");
+          }
+          fs.writeFileSync("www/index.html", html, "utf8");
+          '
+
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const files = {
+            "pdf-lib.min.js": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+            "pdf.min.js": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+            "pdf.worker.min.js": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
+            "xlsx.full.min.js": "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+            "mammoth.browser.min.js": "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
+            "docx.umd.js": "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",
+            "jspdf.umd.min.js": "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
+            "jspdf.plugin.autotable.min.js": "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js",
+            "html2canvas.min.js": "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+            "tesseract.min.js": "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"
+          };
+          (async () => {
+            for (const [name, url] of Object.entries(files)) {
+              const res = await fetch(url);
+              if (!res.ok) throw new Error("Failed " + name + ": " + res.status);
+              const buf = Buffer.from(await res.arrayBuffer());
+              fs.writeFileSync(path.join("www/vendor", name), buf);
+              console.log("Fetched", name, buf.length);
+            }
+          })();
+          '
+
+      - name: Initialize Capacitor Android project
+        run: |
+          rm -rf android capacitor.config.json capacitor.config.ts
+          if [ ! -f package.json ]; then npm init -y; fi
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "DocuStudio" "com.docustudio.app" --web-dir=www
+          npx cap add android
+
+      - name: Configure Android permissions and native Downloads bridge
+        run: |
+          node -e '
+          const fs = require("fs");
+          const manifestPath = "android/app/src/main/AndroidManifest.xml";
+          let manifest = fs.readFileSync(manifestPath, "utf8");
+          const perms = `
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />`;
+          manifest = manifest.replace("<application", perms + "\n    <application");
+          fs.writeFileSync(manifestPath, manifest, "utf8");
+          '
+
+          cat << 'EOF' > android/app/src/main/java/com/docustudio/app/MainActivity.java
+          package com.docustudio.app;
+
+          import android.Manifest;
+          import android.content.ContentValues;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.widget.Toast;
+
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+
+          import com.getcapacitor.BridgeActivity;
+
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 1001);
+                  }
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().addJavascriptInterface(new AndroidDownloader(), "AndroidDownloader");
+                  }
+              }
+
+              public class AndroidDownloader {
+                  @JavascriptInterface
+                  public void saveBase64File(String base64Data, String filename, String mimeType) {
+                      try {
+                          byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                          String safeName = (filename == null || filename.isEmpty())
+                                  ? "docustudio_file"
+                                  : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                          String safeMime = (mimeType == null || mimeType.isEmpty())
+                                  ? "application/octet-stream"
+                                  : mimeType;
+
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                              values.put(MediaStore.Downloads.MIME_TYPE, safeMime);
+                              values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                              Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                              if (uri != null) {
+                                  try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                      if (os != null) os.write(bytes);
+                                  }
+                              }
+                          } else {
+                              File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                              if (!dir.exists()) dir.mkdirs();
+                              File out = new File(dir, safeName);
+                              try (FileOutputStream fos = new FileOutputStream(out)) {
+                                  fos.write(bytes);
+                              }
+                          }
+
+                          runOnUiThread(() -> Toast.makeText(
+                                  MainActivity.this,
+                                  "Saved to Downloads: " + safeName,
+                                  Toast.LENGTH_LONG
+                          ).show());
+                      } catch (Exception e) {
+                          runOnUiThread(() -> Toast.makeText(
+                                  MainActivity.this,
+                                  "Save error: " + e.getMessage(),
+                                  Toast.LENGTH_LONG
+                          ).show());
+                      }
+                  }
+              }
+          }
+          EOF
+
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload DocuStudio APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocuStudio-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

@@ -8,6 +8,12 @@
 </head>
 <body>
   <div id="appFrame" class="android-shell">
+    <!-- Android Phone Status Bar (visible in Phone View) -->
+    <div class="android-status-bar" aria-hidden="true">
+      <span id="statusClock">9:41</span>
+      <span class="status-icons">📶 📡 🔋 100%</span>
+    </div>
+
     <!-- Android Material 3 Top App Bar -->
     <header class="top-app-bar">
       <div class="top-bar-left">
@@ -24,31 +30,52 @@
       </div>
     </header>
 
+    <!-- Material 3 Converter Quick-Switch Strip (shown inside PDF/Word/Excel tabs) -->
+    <div id="converterSegBar" class="seg-strip hidden" role="navigation" aria-label="Converter Switcher">
+      <button class="seg-pill" type="button" data-tab-jump="image-to-pdf">🖼️ Img→PDF</button>
+      <button class="seg-pill" type="button" data-tab-jump="pdf-to-word">📄 PDF→Word</button>
+      <button class="seg-pill" type="button" data-tab-jump="word-to-pdf">📝 Word→PDF</button>
+      <button class="seg-pill" type="button" data-tab-jump="excel-to-pdf">📊 Excel→PDF</button>
+      <button class="seg-pill" type="button" data-tab-jump="pdf-to-excel">📈 PDF→Excel</button>
+    </div>
+
     <!-- Scrollable App Body -->
     <main class="main-content">
       <!-- 0. ANDROID HOME DASHBOARD -->
       <section id="tab-home" class="tab-panel active">
+        <div class="search-pill-bar">
+          <span aria-hidden="true">🔍</span>
+          <input id="homeSearchInput" type="search" placeholder="Search tools (Scan, Passport, 10KB, PDF, Word, Excel)..." autocomplete="off" />
+        </div>
+
         <div class="hero-banner">
           <div>
-            <span class="hero-pill">🔒 100% Offline &amp; Private</span>
-            <h1>All-in-One Document Studio</h1>
-            <p>Scan documents, resize &amp; edit images, and convert PDF, Word, Excel effortlessly.</p>
+            <span class="hero-pill">⚡ Fast • Offline • Android Ready</span>
+            <h1>DocuStudio Pro</h1>
+            <p>Scan documents, resize to 10KB+, read handwriting, and convert PDF, Word &amp; Excel.</p>
           </div>
           <button class="btn btn-primary btn-lg" type="button" data-tab-jump="scanner">📷 Quick Scan</button>
         </div>
 
-        <h2 class="section-label">Tools &amp; Converters</h2>
-        <div class="android-grid">
-          <button class="tile-card tile-teal" type="button" data-tab-jump="scanner">
+        <div class="quick-strip">
+          <button class="wf-chip wf-btn" type="button" data-tab-jump="image-editor">🪪 Passport 40KB</button>
+          <button class="wf-chip wf-btn" type="button" data-tab-jump="scanner">✍️ Handwriting → Word/Excel</button>
+          <button class="wf-chip wf-btn" type="button" data-tab-jump="image-to-pdf">🖼️ Photos → PDF</button>
+          <button class="wf-chip wf-btn" type="button" data-tab-jump="pdf-to-excel">📈 PDF Table → Excel</button>
+        </div>
+
+        <h2 class="section-label">All Tools</h2>
+        <div class="android-grid" id="homeToolsGrid">
+          <button class="tile-card tile-teal" type="button" data-tab-jump="scanner" data-keywords="ocr handwriting camera scan wia notes">
             <div class="tile-icon">📷</div>
             <div class="tile-title">Document Scanner</div>
-            <div class="tile-desc">Hardware WIA, Camera, 4-Corner Straighten &amp; B&amp;W/Magic Filter</div>
+            <div class="tile-desc">WIA, Camera, 4-Corner Straighten &amp; Handwriting OCR</div>
           </button>
 
-          <button class="tile-card tile-indigo" type="button" data-tab-jump="image-editor">
+          <button class="tile-card tile-indigo" type="button" data-tab-jump="image-editor" data-keywords="passport pan aadhaar signature 10kb compress crop rotate filter">
             <div class="tile-icon">🎨</div>
             <div class="tile-title">Image Resize &amp; Edit</div>
-            <div class="tile-desc">Crop, Rotate, Filters, Text, Draw &amp; Format Export</div>
+            <div class="tile-desc">Passport, 10KB+ Size, Crop, Filters &amp; Draw</div>
           </button>
 
           <button class="tile-card tile-amber" type="button" data-tab-jump="image-to-pdf">
@@ -879,7 +906,12 @@
       </section>
     </main>
 
-    <!-- Android Material 3 Bottom Navigation Bar -->
+    <!-- Material 3 Floating Action Button (Home) -->
+    <button id="homeScanFab" class="m3-fab" type="button" data-tab-jump="scanner" title="Scan Document">
+      <span>📷</span><span>Scan</span>
+    </button>
+
+    <!-- Android Material 3 Bottom Navigation Bar (5 clean destinations) -->
     <nav class="bottom-nav" role="tablist" aria-label="App Navigation">
       <button class="nav-btn active" data-tab="home" role="tab" aria-selected="true">
         <span class="nav-pill"><span class="nav-icon">🏠</span></span>
@@ -887,31 +919,19 @@
       </button>
       <button class="nav-btn" data-tab="scanner" role="tab" aria-selected="false">
         <span class="nav-pill"><span class="nav-icon">📷</span></span>
-        <span class="nav-label">Scanner</span>
+        <span class="nav-label">Scan</span>
       </button>
       <button class="nav-btn" data-tab="image-editor" role="tab" aria-selected="false">
         <span class="nav-pill"><span class="nav-icon">🎨</span></span>
-        <span class="nav-label">Edit</span>
+        <span class="nav-label">Resize</span>
       </button>
-      <button class="nav-btn" data-tab="image-to-pdf" role="tab" aria-selected="false">
-        <span class="nav-pill"><span class="nav-icon">🖼️</span></span>
-        <span class="nav-label">Img→PDF</span>
-      </button>
-      <button class="nav-btn" data-tab="pdf-to-word" role="tab" aria-selected="false">
+      <button class="nav-btn" data-tab="pdf-to-word" data-tab-group="docs" role="tab" aria-selected="false">
         <span class="nav-pill"><span class="nav-icon">📄</span></span>
-        <span class="nav-label">PDF→Word</span>
+        <span class="nav-label">PDF/Word</span>
       </button>
-      <button class="nav-btn" data-tab="word-to-pdf" role="tab" aria-selected="false">
-        <span class="nav-pill"><span class="nav-icon">📝</span></span>
-        <span class="nav-label">Word→PDF</span>
-      </button>
-      <button class="nav-btn" data-tab="excel-to-pdf" role="tab" aria-selected="false">
+      <button class="nav-btn" data-tab="pdf-to-excel" data-tab-group="sheets" role="tab" aria-selected="false">
         <span class="nav-pill"><span class="nav-icon">📊</span></span>
-        <span class="nav-label">XLS→PDF</span>
-      </button>
-      <button class="nav-btn" data-tab="pdf-to-excel" role="tab" aria-selected="false">
-        <span class="nav-pill"><span class="nav-icon">📈</span></span>
-        <span class="nav-label">PDF→XLS</span>
+        <span class="nav-label">Excel</span>
       </button>
     </nav>
   </div>
