@@ -38,6 +38,7 @@
 
     <!-- Material 3 Converter Quick-Switch Strip (shown inside PDF/Word/Excel tabs) -->
     <div id="converterSegBar" class="seg-strip hidden" role="navigation" aria-label="Converter Switcher">
+      <button class="seg-pill" type="button" data-tab-jump="pdf-tools">🛠️ PDF Toolkit</button>
       <button class="seg-pill" type="button" data-tab-jump="image-to-pdf">🖼️ Img→PDF</button>
       <button class="seg-pill" type="button" data-tab-jump="pdf-to-word">📄 PDF→Word</button>
       <button class="seg-pill" type="button" data-tab-jump="word-to-pdf">📝 Word→PDF</button>
@@ -81,6 +82,7 @@
 
         <div class="quick-strip">
           <button class="wf-chip wf-btn" type="button" data-tab-jump="image-editor">🪪 Passport 40KB</button>
+          <button class="wf-chip wf-btn" type="button" data-tab-jump="pdf-tools">🛠️ Merge / Split / Compress PDF</button>
           <button class="wf-chip wf-btn" type="button" data-tab-jump="scanner">✍️ Handwriting → Word/Excel</button>
           <button class="wf-chip wf-btn" type="button" data-tab-jump="image-to-pdf">🖼️ Photos → PDF</button>
           <button class="wf-chip wf-btn" type="button" data-tab-jump="pdf-to-excel">📈 PDF Table → Excel</button>
@@ -88,7 +90,7 @@
 
         <div class="section-row">
           <h2 class="section-label">All Tools</h2>
-          <span class="section-count" id="toolsCountBadge">7 Pro Tools</span>
+          <span class="section-count" id="toolsCountBadge">8 Pro Tools</span>
         </div>
         <div class="android-grid" id="homeToolsGrid">
           <button class="tile-card tile-teal" type="button" data-tab-jump="scanner" data-keywords="ocr handwriting camera scan wia notes">
@@ -155,6 +157,17 @@
             </div>
             <div class="tile-title">Excel → PDF</div>
             <div class="tile-desc">Convert .xlsx / .csv sheets into crisp PDF tables</div>
+          </button>
+
+          <button class="tile-card tile-cyan" type="button" data-tab-jump="pdf-tools" data-keywords="merge split compress watermark page numbers rotate delete pages organize pdf toolkit">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" fill="currentColor" fill-opacity="0.16"/><path d="M14 2v5h5"/><path d="M9 13h6"/><path d="M12 10v6"/></svg>
+              </div>
+              <span class="tile-badge">Merge • Compress</span>
+            </div>
+            <div class="tile-title">PDF Power Toolkit</div>
+            <div class="tile-desc">Merge, Split, Delete/Rotate Pages, Watermark &amp; Compress</div>
           </button>
 
           <button class="tile-card tile-rose" type="button" data-tab-jump="pdf-to-excel" data-keywords="xlsx csv table extract sheet">
@@ -281,11 +294,12 @@
           <div class="card controls-card">
             <div class="control-group">
               <label class="group-title">1. Perspective Straighten</label>
-              <p class="hint">Drag the 4 cyan corners onto your document's edges, then click Flatten.</p>
+              <p class="hint">Auto-detect edges or drag the 4 cyan corners, then click Flatten.</p>
               <div class="btn-grid-2">
                 <button id="scToggleQuadBtn" class="btn btn-secondary" type="button" disabled>📐 Edit 4 Corners</button>
-                <button id="scFlattenBtn" class="btn btn-primary" type="button" disabled>✨ Flatten Page</button>
+                <button id="scAutoEdgeBtn" class="btn btn-secondary" type="button" disabled>🎯 Auto Corners</button>
               </div>
+              <button id="scFlattenBtn" class="btn btn-primary full-width" type="button" disabled>✨ Flatten Page</button>
               <div class="btn-grid-2">
                 <button id="scRotLeftBtn" class="btn btn-secondary" type="button" disabled>↺ -90°</button>
                 <button id="scRotRightBtn" class="btn btn-secondary" type="button" disabled>↻ +90°</button>
@@ -297,6 +311,7 @@
               <div class="preset-chips">
                 <button class="chip sc-filter-btn active" type="button" data-scfilter="original">Original</button>
                 <button class="chip sc-filter-btn" type="button" data-scfilter="magic">Magic Color</button>
+                <button class="chip sc-filter-btn" type="button" data-scfilter="whiteboard">Whiteboard</button>
                 <button class="chip sc-filter-btn" type="button" data-scfilter="bw">B&amp;W Document</button>
                 <button class="chip sc-filter-btn" type="button" data-scfilter="gray">Grayscale</button>
               </div>
@@ -402,6 +417,7 @@
               <button class="subtab" data-subtab="crop">Crop</button>
               <button class="subtab" data-subtab="adjust">Filters</button>
               <button class="subtab" data-subtab="overlay">Text/Draw</button>
+              <button class="subtab" data-subtab="pro">Sign/Sheet</button>
               <button class="subtab" data-subtab="export">Export</button>
             </div>
 
@@ -606,6 +622,54 @@
                   </div>
                 </div>
                 <button id="ieToggleDrawBtn" class="btn btn-secondary full-width" type="button">✏️ Enable Draw Mode</button>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-pane="pro">
+              <div class="control-group">
+                <label class="group-title">Transparent BG Remover (Sign / Stamp)</label>
+                <p class="hint">Removes white/paper background and converts to transparent PNG.</p>
+                <div class="field">
+                  <label for="ieBgTolerance">Paper Threshold: <strong id="ieBgTolVal">215</strong></label>
+                  <input id="ieBgTolerance" type="range" min="150" max="248" value="215" />
+                </div>
+                <button id="ieRemoveBgBtn" class="btn btn-secondary full-width" type="button">✨ Remove White Background</button>
+              </div>
+
+              <div class="control-group">
+                <label class="group-title">Passport Print Sheet Maker</label>
+                <div class="field">
+                  <label for="ieSheetLayout">Sheet Layout</label>
+                  <select id="ieSheetLayout">
+                    <option value="a4-24" selected>A4 Sheet (24 Passport Photos)</option>
+                    <option value="a4-35">A4 Sheet (35 Stamp Photos)</option>
+                    <option value="4x6-8">4×6 inch Lab Print (8 Photos)</option>
+                  </select>
+                </div>
+                <div class="btn-grid-2">
+                  <button id="ieMakeSheetPngBtn" class="btn btn-secondary btn-sm" type="button">🖼️ Sheet PNG</button>
+                  <button id="ieMakeSheetPdfBtn" class="btn btn-primary btn-sm" type="button">📄 Sheet PDF</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label class="group-title">Digital Signature Pad</label>
+                <canvas id="ieSigCanvas" class="sig-pad-canvas" width="320" height="120"></canvas>
+                <div class="row-2" style="align-items:center;">
+                  <div class="field" style="margin:0;">
+                    <label for="ieSigColor">Ink</label>
+                    <select id="ieSigColor">
+                      <option value="#0f172a" selected>Black Ink</option>
+                      <option value="#1d4ed8">Blue Ink</option>
+                      <option value="#dc2626">Red Ink</option>
+                    </select>
+                  </div>
+                  <button id="ieSigClearBtn" class="btn btn-ghost btn-sm" style="margin-top:18px;" type="button">Clear Pad</button>
+                </div>
+                <div class="btn-grid-2">
+                  <button id="ieSigLoadBtn" class="btn btn-secondary btn-sm" type="button">📝 Use as Image</button>
+                  <button id="ieSigStampBtn" class="btn btn-primary btn-sm" type="button">📌 Stamp on Photo</button>
+                </div>
               </div>
             </div>
 
@@ -974,6 +1038,116 @@
           </div>
         </div>
       </section>
+
+      <!-- 8. PDF POWER TOOLKIT -->
+      <section id="tab-pdf-tools" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>PDF Power Toolkit</h1>
+            <p>Merge multiple PDFs, visually delete/rotate/reorder pages, split, add watermarks &amp; page numbers, or compress PDF size.</p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="ptSingleInput">📂 Open PDF to Edit</label>
+            <input id="ptSingleInput" type="file" accept="application/pdf,.pdf" hidden />
+            <button id="ptSplitEachBtn" class="btn btn-secondary" type="button" disabled>✂️ Split Pages</button>
+            <button id="ptExportBtn" class="btn btn-primary" type="button" disabled>⬇ Export PDF</button>
+          </div>
+        </header>
+
+        <div class="two-col-grid">
+          <!-- Visual Organizer & Merge Column -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="card">
+              <div class="preview-bar" style="margin-bottom:10px;">
+                <h3 class="card-title" style="margin:0;">📑 Merge Multiple PDFs</h3>
+                <div class="header-actions">
+                  <label class="btn btn-secondary btn-sm" for="ptMergeInput">+ Add PDFs</label>
+                  <input id="ptMergeInput" type="file" accept="application/pdf,.pdf" multiple hidden />
+                  <button id="ptMergeClearBtn" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+                  <button id="ptMergeBtn" class="btn btn-primary btn-sm" type="button" disabled>Merge PDFs</button>
+                </div>
+              </div>
+              <div id="ptMergeList" class="image-queue"></div>
+            </div>
+
+            <div class="card">
+              <div id="ptSingleDropzone" class="dropzone">
+                <div class="dropzone-inner">
+                  <div class="dz-icon">🛠️📄</div>
+                  <h3>Drop a PDF to Split, Organize, Watermark or Compress</h3>
+                  <p>Visual thumbnails let you delete, reorder &amp; rotate individual pages</p>
+                  <label class="btn btn-primary" for="ptSingleInput">Choose PDF File</label>
+                </div>
+              </div>
+
+              <div id="ptStageWrap" class="hidden">
+                <div class="preview-bar" style="margin-bottom:10px;">
+                  <strong id="ptFileInfo">document.pdf</strong>
+                  <div class="inline-controls">
+                    <button id="ptSelectAllBtn" class="btn btn-ghost btn-sm" type="button">Select All</button>
+                    <button id="ptRotateAllBtn" class="btn btn-secondary btn-sm" type="button">↻ Rotate All</button>
+                  </div>
+                </div>
+                <div class="row-2" style="margin-bottom:12px; align-items:flex-end;">
+                  <div class="field" style="margin:0;">
+                    <label for="ptRangeInput">Quick Page Range (e.g. 1-3, 5)</label>
+                    <input id="ptRangeInput" type="text" placeholder="1-3, 5" />
+                  </div>
+                  <button id="ptApplyRangeBtn" class="btn btn-secondary" type="button">Apply Range</button>
+                </div>
+                <div id="ptPageGrid" class="pt-page-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Watermark, Page Numbers & Compress Settings -->
+          <div class="card controls-card">
+            <div class="control-group">
+              <label class="group-title">🔐 Watermark &amp; Page Numbers</label>
+              <div class="field">
+                <label for="ptWatermarkText">Watermark Text (Optional)</label>
+                <input id="ptWatermarkText" type="text" placeholder="e.g. CONFIDENTIAL or DRAFT" />
+              </div>
+              <div class="row-2">
+                <div class="field">
+                  <label for="ptWatermarkOpacity">Opacity: <strong id="ptWatermarkOpacityVal">28%</strong></label>
+                  <input id="ptWatermarkOpacity" type="range" min="10" max="85" value="28" />
+                </div>
+                <div class="field">
+                  <label for="ptWatermarkColor">Color</label>
+                  <input id="ptWatermarkColor" type="color" value="#ef4444" />
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input id="ptPageNumbers" type="checkbox" />
+                <span>Stamp Page Numbers (Page 1 of N) at bottom</span>
+              </label>
+            </div>
+
+            <div class="control-group">
+              <label class="group-title">🗜️ Compress PDF Size</label>
+              <label class="checkbox-row">
+                <input id="ptCompressEnable" type="checkbox" />
+                <span>Enable PDF Compression (Smaller MB/KB)</span>
+              </label>
+              <div id="ptCompressOpts">
+                <div class="field">
+                  <label for="ptCompressQuality">Image Quality: <strong id="ptCompressQualityVal">72%</strong></label>
+                  <input id="ptCompressQuality" type="range" min="30" max="92" value="72" />
+                </div>
+                <div class="field">
+                  <label for="ptCompressScale">Render Resolution</label>
+                  <select id="ptCompressScale">
+                    <option value="1">Compact (1.0x — Smallest Size)</option>
+                    <option value="1.35" selected>Balanced (1.35x — Crisp &amp; Light)</option>
+                    <option value="1.75">High Clarity (1.75x)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Material 3 Floating Action Button (Home) -->
@@ -1048,5 +1222,6 @@
   <script src="js/word-to-pdf.js"></script>
   <script src="js/excel-to-pdf.js"></script>
   <script src="js/pdf-to-excel.js"></script>
+  <script src="js/pdf-tools.js"></script>
 </body>
 </html>

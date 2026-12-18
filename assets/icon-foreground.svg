@@ -1,39 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="docGradFg" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="backSheetFg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.26"/>
+    </linearGradient>
+    <linearGradient id="frontSheetFg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#FFFFFF"/>
       <stop offset="100%" stop-color="#E2E8F0"/>
     </linearGradient>
-    <linearGradient id="scanBeamFg" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.2"/>
-      <stop offset="50%" stop-color="#22D3EE" stop-opacity="1"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="1"/>
+    <linearGradient id="laserLineFg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#34D399"/>
     </linearGradient>
-    <linearGradient id="badgeGradFg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="orbBadgeFg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#06B6D4"/>
       <stop offset="100%" stop-color="#10B981"/>
     </linearGradient>
   </defs>
 
-  <!-- Safe-zone centered foreground for Android Adaptive Icon (kept inside inner 66%) -->
-  <g transform="translate(86, 86) scale(0.664)">
-    <g stroke="#38BDF8" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none">
-      <path d="M84 148 V100 C84 91 91 84 100 84 H148"/>
-      <path d="M364 84 H412 C421 84 428 91 428 100 V148"/>
-      <path d="M84 364 V412 C84 421 91 428 100 428 H148"/>
-      <path d="M428 364 V412 C428 421 421 428 412 428 H364"/>
+  <!-- Safe-zone centered foreground for Android Adaptive Launcher Icon -->
+  <g transform="translate(88, 88) scale(0.656)">
+    <g stroke="#38BDF8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M78 144 V98 C78 87 87 78 98 78 H144"/>
+      <path d="M368 78 H414 C425 78 434 87 434 98 V144"/>
+      <path d="M78 368 V414 C78 425 87 434 98 434 H144"/>
+      <path d="M434 368 V414 C434 425 425 434 414 434 H368"/>
     </g>
-    <path d="M148 112 H302 L364 174 V380 C364 393 353 404 340 404 H148 C135 404 124 393 124 380 V136 C124 123 135 112 148 112 Z" fill="url(#docGradFg)"/>
-    <path d="M302 112 V158 C302 167 309 174 318 174 H364 Z" fill="#CBD5E1"/>
-    <rect x="158" y="166" width="110" height="16" rx="8" fill="#4F46E5"/>
-    <rect x="158" y="204" width="168" height="12" rx="6" fill="#94A3B8"/>
-    <rect x="158" y="232" width="144" height="12" rx="6" fill="#94A3B8"/>
-    <rect x="158" y="260" width="168" height="12" rx="6" fill="#94A3B8"/>
-    <rect x="104" y="280" width="288" height="12" rx="6" fill="url(#scanBeamFg)"/>
-    <rect x="158" y="314" width="76" height="14" rx="5" fill="#64748B" opacity="0.6"/>
-    <rect x="246" y="314" width="80" height="14" rx="5" fill="#64748B" opacity="0.6"/>
-    <circle cx="366" cy="364" r="58" fill="url(#badgeGradFg)" stroke="#1E1B4B" stroke-width="8"/>
-    <path d="M366 326 L375 353 L402 362 L375 371 L366 398 L357 371 L330 362 L357 353 Z" fill="#FFFFFF"/>
-    <circle cx="395" cy="336" r="6" fill="#FEF08A"/>
+    <g transform="rotate(-7 244 258)">
+      <rect x="132" y="106" width="228" height="292" rx="26" fill="url(#backSheetFg)" stroke="#7DD3FC" stroke-opacity="0.55" stroke-width="3"/>
+    </g>
+    <path d="M156 108 H302 L366 172 V378 C366 392 355 404 340 404 H156 C141 404 130 392 130 378 V134 C130 119 141 108 156 108 Z" fill="url(#frontSheetFg)"/>
+    <path d="M302 108 V156 C302 165 309 172 318 172 H366 Z" fill="#CBD5E1"/>
+    <rect x="164" y="152" width="112" height="16" rx="8" fill="#4F46E5"/>
+    <rect x="164" y="182" width="44" height="10" rx="5" fill="#EC4899"/>
+    <rect x="216" y="182" width="44" height="10" rx="5" fill="#3B82F6"/>
+    <rect x="268" y="182" width="44" height="10" rx="5" fill="#10B981"/>
+    <rect x="164" y="214" width="166" height="11" rx="5.5" fill="#94A3B8"/>
+    <rect x="164" y="238" width="136" height="11" rx="5.5" fill="#94A3B8"/>
+    <rect x="104" y="280" width="298" height="12" rx="6" fill="url(#laserLineFg)"/>
+    <rect x="164" y="312" width="76" height="16" rx="6" fill="#6366F1" fill-opacity="0.3"/>
+    <rect x="248" y="312" width="82" height="16" rx="6" fill="#14B8A6" fill-opacity="0.35"/>
+    <rect x="164" y="340" width="128" height="12" rx="6" fill="#94A3B8" fill-opacity="0.72"/>
+    <circle cx="372" cy="366" r="58" fill="url(#orbBadgeFg)" stroke="#1E1B4B" stroke-width="8"/>
+    <path d="M372 329 L381 356 L408 365 L381 374 L372 401 L363 374 L336 365 L363 356 Z" fill="#FFFFFF"/>
+    <circle cx="401" cy="337" r="6" fill="#FEF08A"/>
   </g>
 </svg>

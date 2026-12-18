@@ -84,7 +84,8 @@ jobs:
             "pdf-to-word.js",
             "word-to-pdf.js",
             "excel-to-pdf.js",
-            "pdf-to-excel.js"
+            "pdf-to-excel.js",
+            "pdf-tools.js"
           ];
           for (const f of jsFiles) {
             copyFirst([path.join("js", f), f], path.join("www/js", f));

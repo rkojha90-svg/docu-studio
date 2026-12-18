@@ -70,6 +70,19 @@
   const brushSizeVal = document.getElementById("ieBrushSizeVal");
   const toggleDrawBtn = document.getElementById("ieToggleDrawBtn");
 
+  // Advanced Studio: BG Remover, Passport Print Sheet & Signature Pad
+  const bgTolInput = document.getElementById("ieBgTolerance");
+  const bgTolVal = document.getElementById("ieBgTolVal");
+  const removeBgBtn = document.getElementById("ieRemoveBgBtn");
+  const sheetLayoutSel = document.getElementById("ieSheetLayout");
+  const makeSheetPngBtn = document.getElementById("ieMakeSheetPngBtn");
+  const makeSheetPdfBtn = document.getElementById("ieMakeSheetPdfBtn");
+  const sigCanvas = document.getElementById("ieSigCanvas");
+  const sigColorSel = document.getElementById("ieSigColor");
+  const sigClearBtn = document.getElementById("ieSigClearBtn");
+  const sigLoadBtn = document.getElementById("ieSigLoadBtn");
+  const sigStampBtn = document.getElementById("ieSigStampBtn");
+
   // Export
   const formatSelect = document.getElementById("ieFormat");
   const qualityInput = document.getElementById("ieQuality");
@@ -860,15 +873,16 @@
     };
   }
 
-  canvas.addEventListener("mousedown", (e) => {
+  canvas.addEventListener("pointerdown", (e) => {
     if (!drawActive || !originalImage) return;
+    e.preventDefault();
     bakeAngleAndFiltersIfNeeded();
     pushHistory();
     isDrawing = true;
     lastPt = toWorkingCoords(e.clientX, e.clientY);
   });
 
-  window.addEventListener("mousemove", (e) => {
+  window.addEventListener("pointermove", (e) => {
     if (!isDrawing || !drawActive) return;
     const pt = toWorkingCoords(e.clientX, e.clientY);
     workingCtx.save();
@@ -885,12 +899,208 @@
     renderDisplay(true);
   });
 
-  window.addEventListener("mouseup", () => {
+  window.addEventListener("pointerup", () => {
     if (isDrawing) {
       isDrawing = false;
       scheduleSizeEstimate();
     }
   });
+
+  // --- Advanced Studio: Remove White/Paper BG (Transparent PNG) ---
+  if (bgTolInput && bgTolVal) {
+    bgTolInput.addEventListener("input", () => {
+      bgTolVal.textContent = `${bgTolInput.value}`;
+    });
+  }
+
+  if (removeBgBtn) {
+    removeBgBtn.addEventListener("click", () => {
+      if (!originalImage) return showToast("Open an image or signature photo first.", "error");
+      bakeAngleAndFiltersIfNeeded();
+      pushHistory();
+      const tol = Number(bgTolInput ? bgTolInput.value : 215);
+      const feather = 28;
+      const imgData = workingCtx.getImageData(0, 0, workingCanvas.width, workingCanvas.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const minC = Math.min(r, g, b);
+        const maxC = Math.max(r, g, b);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (sat < 0.2 && lum >= tol) {
+          d[i + 3] = 0;
+        } else if (sat < 0.22 && lum >= tol - feather) {
+          const keep = Math.max(0, Math.min(1, (tol - lum) / feather));
+          d[i + 3] = Math.round(d[i + 3] * keep);
+        }
+      }
+      workingCtx.putImageData(imgData, 0, 0);
+      formatSelect.value = "image/png";
+      qualityGroup.classList.add("hidden");
+      targetKbInput.value = "";
+      renderDisplay(true);
+      scheduleSizeEstimate();
+      showToast("White/paper background removed! Format set to PNG.", "success");
+    });
+  }
+
+  // --- Advanced Studio: Printable Passport / Stamp Photo Sheet ---
+  function buildPhotoSheetCanvas(layoutKey) {
+    const src = exportFinalCanvas();
+    const layouts = {
+      "4x6-8": { w: 1200, h: 1800, cols: 2, rows: 4, label: "4x6_8_photos" },
+      "a4-24": { w: 2480, h: 3508, cols: 4, rows: 6, label: "A4_24_passport" },
+      "a4-35": { w: 2480, h: 3508, cols: 5, rows: 7, label: "A4_35_stamp" },
+    };
+    const cfg = layouts[layoutKey] || layouts["a4-24"];
+    const c = document.createElement("canvas");
+    c.width = cfg.w;
+    c.height = cfg.h;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, cfg.w, cfg.h);
+
+    const padX = Math.round(cfg.w * 0.05);
+    const padY = Math.round(cfg.h * 0.05);
+    const gap = Math.round(cfg.w * 0.018);
+    const cellW = Math.floor((cfg.w - padX * 2 - gap * (cfg.cols - 1)) / cfg.cols);
+    const cellH = Math.floor((cfg.h - padY * 2 - gap * (cfg.rows - 1)) / cfg.rows);
+
+    for (let r = 0; r < cfg.rows; r++) {
+      for (let col = 0; col < cfg.cols; col++) {
+        const x = padX + col * (cellW + gap);
+        const y = padY + r * (cellH + gap);
+        const scale = Math.min(cellW / src.width, cellH / src.height);
+        const dw = Math.round(src.width * scale);
+        const dh = Math.round(src.height * scale);
+        const dx = x + Math.round((cellW - dw) / 2);
+        const dy = y + Math.round((cellH - dh) / 2);
+        g.drawImage(src, dx, dy, dw, dh);
+        g.strokeStyle = "#cbd5e1";
+        g.lineWidth = 2;
+        g.strokeRect(dx, dy, dw, dh);
+      }
+    }
+    return { canvas: c, label: cfg.label, isA4: layoutKey !== "4x6-8" };
+  }
+
+  if (makeSheetPngBtn) {
+    makeSheetPngBtn.addEventListener("click", () => {
+      if (!originalImage) return showToast("Open a passport/ID photo first.", "error");
+      const { canvas: sheet, label } = buildPhotoSheetCanvas(sheetLayoutSel ? sheetLayoutSel.value : "a4-24");
+      sheet.toBlob((blob) => {
+        if (!blob) return;
+        const fname = `${(outNameInput.value || "passport").trim()}_${label}.png`;
+        downloadBlob(blob, fname);
+        showToast(`Created print sheet ${fname} (${formatBytes(blob.size)})`, "success");
+      }, "image/png");
+    });
+  }
+
+  if (makeSheetPdfBtn) {
+    makeSheetPdfBtn.addEventListener("click", () => {
+      if (!originalImage || !window.jspdf) return showToast("Open a passport/ID photo first.", "error");
+      const { canvas: sheet, label, isA4 } = buildPhotoSheetCanvas(sheetLayoutSel ? sheetLayoutSel.value : "a4-24");
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: isA4 ? "a4" : [101.6, 152.4],
+      });
+      const pw = pdf.internal.pageSize.getWidth();
+      const ph = pdf.internal.pageSize.getHeight();
+      pdf.addImage(sheet.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, pw, ph);
+      const fname = `${(outNameInput.value || "passport").trim()}_${label}.pdf`;
+      pdf.save(fname);
+      showToast(`Saved printable PDF ${fname}`, "success");
+    });
+  }
+
+  // --- Advanced Studio: Live Digital Signature Pad ---
+  if (sigCanvas) {
+    const sCtx = sigCanvas.getContext("2d");
+    let sigDrawing = false;
+    let sigLast = null;
+    let sigHasInk = false;
+
+    const sigPos = (e) => {
+      const r = sigCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * sigCanvas.width,
+        y: ((e.clientY - r.top) / r.height) * sigCanvas.height,
+      };
+    };
+
+    sigCanvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      sigDrawing = true;
+      sigHasInk = true;
+      sigLast = sigPos(e);
+      sigCanvas.setPointerCapture(e.pointerId);
+    });
+
+    sigCanvas.addEventListener("pointermove", (e) => {
+      if (!sigDrawing) return;
+      const pt = sigPos(e);
+      sCtx.strokeStyle = sigColorSel ? sigColorSel.value : "#0f172a";
+      sCtx.lineWidth = 4;
+      sCtx.lineCap = "round";
+      sCtx.lineJoin = "round";
+      sCtx.beginPath();
+      sCtx.moveTo(sigLast.x, sigLast.y);
+      sCtx.lineTo(pt.x, pt.y);
+      sCtx.stroke();
+      sigLast = pt;
+    });
+
+    window.addEventListener("pointerup", () => {
+      sigDrawing = false;
+    });
+
+    if (sigClearBtn) {
+      sigClearBtn.addEventListener("click", () => {
+        sCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        sigHasInk = false;
+      });
+    }
+
+    if (sigLoadBtn) {
+      sigLoadBtn.addEventListener("click", () => {
+        if (!sigHasInk) return showToast("Draw your signature in the box first.", "error");
+        sigCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const file = new File([blob], "signature.png", { type: "image/png" });
+          handleFiles([file]);
+          formatSelect.value = "image/png";
+          qualityGroup.classList.add("hidden");
+          showToast("Signature loaded into Editor! Set 15KB/JPG or download transparent PNG.", "success");
+        }, "image/png");
+      });
+    }
+
+    if (sigStampBtn) {
+      sigStampBtn.addEventListener("click", () => {
+        if (!originalImage) return showToast("Open an image/document first, or click 'Use as Image'.", "error");
+        if (!sigHasInk) return showToast("Draw your signature in the box first.", "error");
+        bakeAngleAndFiltersIfNeeded();
+        pushHistory();
+        const targetW = Math.round(workingCanvas.width * 0.28);
+        const targetH = Math.round(targetW * (sigCanvas.height / sigCanvas.width));
+        const margin = Math.round(workingCanvas.width * 0.04);
+        workingCtx.drawImage(
+          sigCanvas,
+          workingCanvas.width - targetW - margin,
+          workingCanvas.height - targetH - margin,
+          targetW,
+          targetH
+        );
+        renderDisplay(true);
+        scheduleSizeEstimate();
+        showToast("Signature stamped onto bottom-right of image!", "success");
+      });
+    }
+  }
 
   // Export Settings & Actions
   formatSelect.addEventListener("change", () => {

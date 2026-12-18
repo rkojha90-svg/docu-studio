@@ -25,6 +25,7 @@
     "word-to-pdf": { title: "Word → PDF", sub: "Convert .docx to clean PDF" },
     "excel-to-pdf": { title: "Excel → PDF", sub: "Convert .xlsx / .csv to PDF" },
     "pdf-to-excel": { title: "PDF → Excel", sub: "Extract PDF tables to .xlsx" },
+    "pdf-tools": { title: "PDF Power Toolkit", sub: "Merge • Split • Organize • Watermark • Compress" },
   };
 
   const backBtn = document.getElementById("appBackBtn");
@@ -38,7 +39,7 @@
   const statusClock = document.getElementById("statusClock");
   let currentTab = "home";
 
-  const DOC_GROUP = new Set(["image-to-pdf", "pdf-to-word", "word-to-pdf"]);
+  const DOC_GROUP = new Set(["pdf-tools", "image-to-pdf", "pdf-to-word", "word-to-pdf"]);
   const SHEET_GROUP = new Set(["excel-to-pdf", "pdf-to-excel"]);
   const CONVERTER_TABS = new Set([...DOC_GROUP, ...SHEET_GROUP]);
 
@@ -95,7 +96,7 @@
       if (match) visible++;
     });
     if (toolsCountBadge) {
-      toolsCountBadge.textContent = q ? `${visible} Match${visible === 1 ? "" : "es"}` : "7 Pro Tools";
+      toolsCountBadge.textContent = q ? `${visible} Match${visible === 1 ? "" : "es"}` : "8 Pro Tools";
     }
   }
 

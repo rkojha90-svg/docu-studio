@@ -45,6 +45,7 @@
 
   // Controls
   const toggleQuadBtn = document.getElementById("scToggleQuadBtn");
+  const autoEdgeBtn = document.getElementById("scAutoEdgeBtn");
   const flattenBtn = document.getElementById("scFlattenBtn");
   const rotLeftBtn = document.getElementById("scRotLeftBtn");
   const rotRightBtn = document.getElementById("scRotRightBtn");
@@ -298,6 +299,7 @@
   function setActionButtonsEnabled(on) {
     [
       toggleQuadBtn,
+      autoEdgeBtn,
       rotLeftBtn,
       rotRightBtn,
       addPageBtn,
@@ -358,6 +360,29 @@
         d[i] = Math.max(0, Math.min(255, r));
         d[i + 1] = Math.max(0, Math.min(255, g));
         d[i + 2] = Math.max(0, Math.min(255, b));
+      }
+      octx.putImageData(imgData, 0, 0);
+      return out;
+    }
+
+    if (filter === "whiteboard") {
+      // Brighten notebook/whiteboard background cleanly while keeping colored marker ink vivid
+      const lift = 0.55 + (strength / 100) * 0.4;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum > 138 && sat < 0.22) {
+          d[i] = Math.min(255, Math.round(r + (255 - r) * lift));
+          d[i + 1] = Math.min(255, Math.round(g + (255 - g) * lift));
+          d[i + 2] = Math.min(255, Math.round(b + (255 - b) * lift));
+        } else {
+          d[i] = Math.max(0, Math.min(255, Math.round((r - 120) * 1.35 + 115)));
+          d[i + 1] = Math.max(0, Math.min(255, Math.round((g - 120) * 1.35 + 115)));
+          d[i + 2] = Math.max(0, Math.min(255, Math.round((b - 120) * 1.35 + 115)));
+        }
       }
       octx.putImageData(imgData, 0, 0);
       return out;
@@ -519,6 +544,82 @@
     if (quadActive) stopQuadMode();
     else startQuadMode();
   });
+
+  function detectPaperQuad(srcCanvas) {
+    const targetW = 160;
+    const scale = Math.min(1, targetW / srcCanvas.width);
+    const w = Math.max(24, Math.round(srcCanvas.width * scale));
+    const h = Math.max(24, Math.round(srcCanvas.height * scale));
+    const tmp = document.createElement("canvas");
+    tmp.width = w;
+    tmp.height = h;
+    const tctx = tmp.getContext("2d");
+    tctx.drawImage(srcCanvas, 0, 0, w, h);
+    const data = tctx.getImageData(0, 0, w, h).data;
+
+    const lumAt = (x, y) => {
+      const idx = (y * w + x) * 4;
+      return 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+    };
+
+    // Sample center 40% brightness vs border brightness
+    let centerSum = 0, centerCnt = 0;
+    for (let y = Math.floor(h * 0.3); y < Math.floor(h * 0.7); y++) {
+      for (let x = Math.floor(w * 0.3); x < Math.floor(w * 0.7); x++) {
+        centerSum += lumAt(x, y);
+        centerCnt++;
+      }
+    }
+    const centerMean = centerSum / Math.max(1, centerCnt);
+    const thresh = Math.max(95, centerMean * 0.78);
+
+    const bestPts = [
+      { x: 0.08, y: 0.08, score: Infinity },
+      { x: 0.92, y: 0.08, score: Infinity },
+      { x: 0.92, y: 0.92, score: Infinity },
+      { x: 0.08, y: 0.92, score: Infinity },
+    ];
+
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const l = lumAt(x, y);
+        if (l < thresh) continue;
+        const grad =
+          Math.abs(l - lumAt(x - 1, y)) +
+          Math.abs(l - lumAt(x + 1, y)) +
+          Math.abs(l - lumAt(x, y - 1)) +
+          Math.abs(l - lumAt(x, y + 1));
+        if (grad < 28) continue;
+
+        const nx = x / w, ny = y / h;
+        const corners = [
+          nx * nx + ny * ny,
+          (1 - nx) * (1 - nx) + ny * ny,
+          (1 - nx) * (1 - nx) + (1 - ny) * (1 - ny),
+          nx * nx + (1 - ny) * (1 - ny),
+        ];
+        for (let c = 0; c < 4; c++) {
+          if (corners[c] < bestPts[c].score) {
+            bestPts[c] = { x: nx, y: ny, score: corners[c] };
+          }
+        }
+      }
+    }
+    return bestPts.map((p) => ({
+      x: Math.max(0.02, Math.min(0.98, p.x)),
+      y: Math.max(0.02, Math.min(0.98, p.y)),
+    }));
+  }
+
+  if (autoEdgeBtn) {
+    autoEdgeBtn.addEventListener("click", () => {
+      if (activeIdx < 0) return;
+      if (!quadActive) startQuadMode();
+      quadPts = detectPaperQuad(pages[activeIdx].rawCanvas);
+      updateQuadDom();
+      showToast("Auto-detected paper corners! Adjust if needed & click Flatten.", "info");
+    });
+  }
 
   let draggingCorner = -1;
   handlesLayer.addEventListener("pointerdown", (e) => {
