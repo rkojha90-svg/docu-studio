@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,6 +26,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 34 & Build Tools
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Prepare www web assets and vendor libraries
         run: |
@@ -238,10 +249,19 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../DocuStudio.apk
 
       - name: Upload DocuStudio APK
         uses: actions/upload-artifact@v4
         with:
           name: DocuStudio-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: DocuStudio.apk
+
+      - name: Publish Direct APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: DocuStudio Android APK v1.0.${{ github.run_number }}
+          body: "DocuStudio Android APK build (Material 3 UI, Document Scanner + Handwriting OCR, Image Resize Min 10KB, PDF/Word/Excel tools)."
+          files: DocuStudio.apk
