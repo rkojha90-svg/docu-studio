@@ -17,7 +17,7 @@
   }
 
   const TAB_META = {
-    home: { title: "DocuStudio", sub: "Scanner • Editor • PDF • Word • Excel" },
+    home: { title: "DocuStudio Pro", sub: "Scanner • OCR • Editor • PDF • Word • Excel" },
     scanner: { title: "Document Scanner", sub: "WIA Hardware • Camera • 4-Corner Straighten" },
     "image-editor": { title: "Image Resize & Edit", sub: "Crop • Rotate • Filters • Text • Draw" },
     "image-to-pdf": { title: "Image → PDF", sub: "Merge photos into A4 / Letter PDF" },
@@ -33,7 +33,10 @@
   const segBar = document.getElementById("converterSegBar");
   const homeScanFab = document.getElementById("homeScanFab");
   const homeSearchInput = document.getElementById("homeSearchInput");
+  const homeSearchClear = document.getElementById("homeSearchClear");
+  const toolsCountBadge = document.getElementById("toolsCountBadge");
   const statusClock = document.getElementById("statusClock");
+  let currentTab = "home";
 
   const DOC_GROUP = new Set(["image-to-pdf", "pdf-to-word", "word-to-pdf"]);
   const SHEET_GROUP = new Set(["excel-to-pdf", "pdf-to-excel"]);
@@ -50,6 +53,7 @@
   setInterval(updateClock, 30000);
 
   function switchTab(tabId) {
+    currentTab = tabId || "home";
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       const grp = btn.dataset.tabGroup;
       const active =
@@ -79,16 +83,56 @@
     if (scroller) scroller.scrollTop = 0;
   }
 
+  function applyHomeFilter() {
+    if (!homeSearchInput) return;
+    const q = homeSearchInput.value.trim().toLowerCase();
+    if (homeSearchClear) homeSearchClear.classList.toggle("hidden", !q);
+    let visible = 0;
+    document.querySelectorAll("#homeToolsGrid .tile-card").forEach((card) => {
+      const hay = `${card.textContent} ${card.dataset.keywords || ""}`.toLowerCase();
+      const match = !q || hay.includes(q);
+      card.classList.toggle("hidden", !match);
+      if (match) visible++;
+    });
+    if (toolsCountBadge) {
+      toolsCountBadge.textContent = q ? `${visible} Match${visible === 1 ? "" : "es"}` : "7 Pro Tools";
+    }
+  }
+
   if (homeSearchInput) {
-    homeSearchInput.addEventListener("input", () => {
-      const q = homeSearchInput.value.trim().toLowerCase();
-      document.querySelectorAll("#homeToolsGrid .tile-card").forEach((card) => {
-        const hay = `${card.textContent} ${card.dataset.keywords || ""}`.toLowerCase();
-        const match = !q || hay.includes(q);
-        card.classList.toggle("hidden", !match);
-      });
+    homeSearchInput.addEventListener("input", applyHomeFilter);
+  }
+  if (homeSearchClear && homeSearchInput) {
+    homeSearchClear.addEventListener("click", () => {
+      homeSearchInput.value = "";
+      applyHomeFilter();
+      homeSearchInput.focus();
     });
   }
+
+  const WORKFLOW_GUIDE = {
+    "scan-pdf": { tab: "scanner", msg: "Step 1: Camera/Photo se scan karein → Magic Color lagayein → '+ Add to Pages' → Save PDF" },
+    "id-pdf": { tab: "image-editor", msg: "Step 1: Passport/PAN preset ya 10KB+ size chunein → 'Send to Image→PDF' dabayein" },
+    handwriting: { tab: "scanner", msg: "Step 1: Handwritten notes photo upload/scan karein → 'Read Text Now' → Word ya Excel chunein" },
+    "pdf-sheet": { tab: "pdf-to-excel", msg: "Step 1: PDF file chunein → Live Table verify karein → '.xlsx' download karein" },
+  };
+  document.querySelectorAll("[data-workflow]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wf = WORKFLOW_GUIDE[btn.dataset.workflow];
+      if (!wf) return;
+      switchTab(wf.tab);
+      showToast(wf.msg, "info", 4800);
+    });
+  });
+
+  // Android hardware back button bridge
+  window.docuHandleBack = function () {
+    if (currentTab !== "home") {
+      switchTab("home");
+      return true;
+    }
+    return false;
+  };
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -179,23 +223,95 @@
     reader.readAsDataURL(blob);
   }
 
-  // Intercept blob: <a download> clicks (from jsPDF.save / XLSX.writeFile) inside Android APK WebView
-  if (window.AndroidDownloader) {
-    const origAnchorClick = HTMLAnchorElement.prototype.click;
-    HTMLAnchorElement.prototype.click = function () {
-      if (this.hasAttribute("download") && this.href && this.href.startsWith("blob:")) {
-        const fname = this.getAttribute("download") || "document";
+  // Recent Activity History (localStorage)
+  const HISTORY_KEY = "docustudio_recent_v1";
+  const recentCard = document.getElementById("recentHistoryCard");
+  const recentList = document.getElementById("recentHistoryList");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function renderHistory() {
+    if (!recentCard || !recentList) return;
+    const items = loadHistory();
+    recentCard.classList.toggle("hidden", items.length === 0);
+    if (!items.length) {
+      recentList.innerHTML = "";
+      return;
+    }
+    recentList.innerHTML = items
+      .map(
+        (it) => `
+      <button class="recent-item" type="button" data-history-tab="${escapeHtml(it.tab)}">
+        <div class="recent-meta">
+          <div class="recent-name">${escapeHtml(it.name)}</div>
+          <div class="recent-sub">${escapeHtml(it.tool)} • ${escapeHtml(it.size)} • ${escapeHtml(it.time)}</div>
+        </div>
+        <span class="tile-badge">Open</span>
+      </button>`
+      )
+      .join("");
+    recentList.querySelectorAll("[data-history-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.historyTab || "home"));
+    });
+  }
+
+  function addHistory(filename, sizeBytes) {
+    try {
+      const items = loadHistory();
+      const tool = (TAB_META[currentTab] && TAB_META[currentTab].title) || "DocuStudio";
+      const d = new Date();
+      const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const entry = {
+        name: filename || "document",
+        tab: currentTab,
+        tool,
+        size: sizeBytes ? formatBytes(sizeBytes) : "Ready",
+        time,
+      };
+      const next = [entry, ...items.filter((x) => x.name !== entry.name)].slice(0, 5);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      renderHistory();
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener("click", () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+      showToast("Recent history cleared", "info", 2000);
+    });
+  }
+  renderHistory();
+
+  // Intercept blob: <a download> clicks (from jsPDF.save / XLSX.writeFile)
+  const origAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.hasAttribute("download") && this.href && this.href.startsWith("blob:")) {
+      const fname = this.getAttribute("download") || "document";
+      addHistory(fname, 0);
+      if (window.AndroidDownloader) {
         fetch(this.href)
           .then((r) => r.blob())
           .then((b) => saveBlobToAndroid(b, fname))
           .catch(() => origAnchorClick.call(this));
         return;
       }
-      return origAnchorClick.call(this);
-    };
-  }
+    }
+    return origAnchorClick.call(this);
+  };
 
   function downloadBlob(blob, filename) {
+    addHistory(filename, blob ? blob.size : 0);
     if (window.AndroidDownloader) {
       saveBlobToAndroid(blob, filename);
       return;

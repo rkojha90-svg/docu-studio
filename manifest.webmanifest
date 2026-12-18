@@ -1,0 +1,17 @@
+{
+  "name": "DocuStudio Pro",
+  "short_name": "DocuStudio",
+  "description": "Android Material 3 Document Scanner, Handwriting OCR, Image Resize (10KB+) & PDF/Word/Excel Studio",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c101b",
+  "theme_color": "#1e1b4b",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

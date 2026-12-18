@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090D1E"/>
+      <stop offset="52%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="76%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="docGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="scanBeam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#22D3EE" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="beamGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#020617" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded Squircle Background -->
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#glowCyan)"/>
+
+  <!-- Camera Viewfinder Corner Brackets -->
+  <g stroke="#38BDF8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9">
+    <path d="M84 148 V100 C84 91 91 84 100 84 H148"/>
+    <path d="M364 84 H412 C421 84 428 91 428 100 V148"/>
+    <path d="M84 364 V412 C84 421 91 428 100 428 H148"/>
+    <path d="M428 364 V412 C428 421 421 428 412 428 H364"/>
+  </g>
+
+  <!-- Crisp Document Sheet -->
+  <g filter="url(#dropShadow)">
+    <path d="M148 112 H302 L364 174 V380 C364 393 353 404 340 404 H148 C135 404 124 393 124 380 V136 C124 123 135 112 148 112 Z" fill="url(#docGrad)"/>
+    <!-- Dog-ear fold -->
+    <path d="M302 112 V158 C302 167 309 174 318 174 H364 Z" fill="#CBD5E1"/>
+  </g>
+
+  <!-- Document Text / Table Lines -->
+  <rect x="158" y="166" width="110" height="16" rx="8" fill="#4F46E5"/>
+  <rect x="158" y="204" width="168" height="12" rx="6" fill="#94A3B8"/>
+  <rect x="158" y="232" width="144" height="12" rx="6" fill="#94A3B8"/>
+  <rect x="158" y="260" width="168" height="12" rx="6" fill="#94A3B8"/>
+
+  <!-- Active Scan Laser Glow & Beam -->
+  <rect x="114" y="286" width="268" height="44" fill="url(#beamGlow)"/>
+  <rect x="104" y="280" width="288" height="12" rx="6" fill="url(#scanBeam)"/>
+
+  <!-- Scanned Lower Grid Rows -->
+  <rect x="158" y="314" width="76" height="14" rx="5" fill="#64748B" opacity="0.55"/>
+  <rect x="246" y="314" width="80" height="14" rx="5" fill="#64748B" opacity="0.55"/>
+  <rect x="158" y="344" width="128" height="12" rx="6" fill="#94A3B8" opacity="0.7"/>
+
+  <!-- AI Sparkle & Pro Badge -->
+  <g filter="url(#dropShadow)">
+    <circle cx="366" cy="364" r="58" fill="url(#badgeGrad)" stroke="#0F172A" stroke-width="8"/>
+    <path d="M366 326 L375 353 L402 362 L375 371 L366 398 L357 371 L330 362 L357 353 Z" fill="#FFFFFF"/>
+    <circle cx="395" cy="336" r="6" fill="#FEF08A"/>
+  </g>
+</svg>

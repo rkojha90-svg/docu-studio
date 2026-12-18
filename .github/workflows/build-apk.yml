@@ -56,6 +56,7 @@ jobs:
 
           fs.mkdirSync("www/css", { recursive: true });
           fs.mkdirSync("www/js", { recursive: true });
+          fs.mkdirSync("www/assets", { recursive: true });
           fs.mkdirSync("www/vendor", { recursive: true });
 
           function copyFirst(candidates, dest) {
@@ -70,6 +71,9 @@ jobs:
           }
 
           copyFirst(["index.html"], "www/index.html");
+          copyFirst(["manifest.webmanifest"], "www/manifest.webmanifest");
+          copyFirst(["assets/icon.svg"], "www/assets/icon.svg");
+          copyFirst(["assets/icon-foreground.svg", "assets/icon.svg"], "www/assets/icon-foreground.svg");
           copyFirst(["css/styles.css", "styles.css"], "www/css/styles.css");
 
           const jsFiles = [
@@ -152,9 +156,57 @@ jobs:
         run: |
           rm -rf android capacitor.config.json capacitor.config.ts
           if [ ! -f package.json ]; then npm init -y; fi
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "DocuStudio" "com.docustudio.app" --web-dir=www
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @resvg/resvg-js
+          npx cap init "DocuStudio Pro" "com.docustudio.app" --web-dir=www
           npx cap add android
+
+      - name: Generate Custom Android Launcher Icons
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+          const { Resvg } = require("@resvg/resvg-js");
+
+          const iconSvg = fs.readFileSync("assets/icon.svg", "utf8");
+          const fgSvg = fs.readFileSync("assets/icon-foreground.svg", "utf8");
+          const resDir = "android/app/src/main/res";
+
+          const densities = [
+            { name: "mdpi", legacy: 48, fg: 108 },
+            { name: "hdpi", legacy: 72, fg: 162 },
+            { name: "xhdpi", legacy: 96, fg: 216 },
+            { name: "xxhdpi", legacy: 144, fg: 324 },
+            { name: "xxxhdpi", legacy: 192, fg: 432 }
+          ];
+
+          function renderPng(svg, px) {
+            const resvg = new Resvg(svg, { fitTo: { mode: "width", value: px } });
+            return resvg.render().asPng();
+          }
+
+          for (const d of densities) {
+            const dir = path.join(resDir, `mipmap-${d.name}`);
+            fs.mkdirSync(dir, { recursive: true });
+            const legacyPng = renderPng(iconSvg, d.legacy);
+            const fgPng = renderPng(fgSvg, d.fg);
+            fs.writeFileSync(path.join(dir, "ic_launcher.png"), legacyPng);
+            fs.writeFileSync(path.join(dir, "ic_launcher_round.png"), legacyPng);
+            fs.writeFileSync(path.join(dir, "ic_launcher_foreground.png"), fgPng);
+          }
+
+          fs.mkdirSync(path.join(resDir, "values"), { recursive: true });
+          fs.writeFileSync(
+            path.join(resDir, "values", "ic_launcher_background.xml"),
+            `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0B1026</color>\n</resources>\n`
+          );
+
+          const anydpi = path.join(resDir, "mipmap-anydpi-v26");
+          fs.mkdirSync(anydpi, { recursive: true });
+          const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n  <background android:drawable="@color/ic_launcher_background"/>\n  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n`;
+          fs.writeFileSync(path.join(anydpi, "ic_launcher.xml"), adaptiveXml);
+          fs.writeFileSync(path.join(anydpi, "ic_launcher_round.xml"), adaptiveXml);
+          console.log("Generated custom adaptive and legacy launcher icons.");
+          '
 
       - name: Configure Android permissions and native Downloads bridge
         run: |
@@ -177,6 +229,7 @@ jobs:
           import android.Manifest;
           import android.content.ContentValues;
           import android.content.pm.PackageManager;
+          import android.graphics.Color;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
@@ -186,6 +239,7 @@ jobs:
           import android.webkit.JavascriptInterface;
           import android.widget.Toast;
 
+          import androidx.activity.OnBackPressedCallback;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
 
@@ -199,12 +253,35 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  getWindow().setStatusBarColor(Color.parseColor("#141A2B"));
+                  getWindow().setNavigationBarColor(Color.parseColor("#141A2B"));
                   if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                       ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 1001);
                   }
                   if (getBridge() != null && getBridge().getWebView() != null) {
                       getBridge().getWebView().addJavascriptInterface(new AndroidDownloader(), "AndroidDownloader");
                   }
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          if (getBridge() != null && getBridge().getWebView() != null) {
+                              getBridge().getWebView().evaluateJavascript(
+                                  "(function(){ return window.docuHandleBack ? window.docuHandleBack() : false; })()",
+                                  val -> {
+                                      if (!"true".equals(val)) {
+                                          runOnUiThread(() -> {
+                                              setEnabled(false);
+                                              getOnBackPressedDispatcher().onBackPressed();
+                                          });
+                                      }
+                                  }
+                              );
+                          } else {
+                              setEnabled(false);
+                              getOnBackPressedDispatcher().onBackPressed();
+                          }
+                      }
+                  });
               }
 
               public class AndroidDownloader {
