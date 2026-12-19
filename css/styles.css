@@ -1167,6 +1167,8 @@ body.phone-mode .hero-banner {
 .stage-meta {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   color: var(--text-muted);
   font-size: 12px;
   font-family: ui-monospace, Consolas, monospace;
@@ -1214,15 +1216,20 @@ body.phone-mode .hero-banner {
 /* Controls & Forms */
 .controls-card {
   padding: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.editor-grid > *, .two-col-grid > *, .row-2 > *, .btn-grid-2 > * {
+  min-width: 0;
 }
 
 .subtabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
   background: var(--surface-2);
-  padding: 4px;
+  padding: 5px;
   border-radius: 14px;
   margin-bottom: 14px;
 }
@@ -1307,6 +1314,9 @@ input[type="checkbox"] {
 .field input[type="text"],
 .field select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
   padding: 9px 11px;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -1332,8 +1342,15 @@ input[type="checkbox"] {
 
 .row-2, .btn-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
+}
+
+.btn-grid-2 .btn {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
 }
 
 .checkbox-row {

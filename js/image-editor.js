@@ -49,7 +49,13 @@
   const toggleCropBtn = document.getElementById("ieToggleCropBtn");
   const applyCropBtn = document.getElementById("ieApplyCropBtn");
 
-  // Filters
+  // Filters & Clean HD Enhance
+  const hdCleanBtn = document.getElementById("ieHdCleanBtn");
+  const hdModeSel = document.getElementById("ieHdMode");
+  const hdScaleSel = document.getElementById("ieHdScale");
+  const hdStrengthInput = document.getElementById("ieHdStrength");
+  const hdStrengthVal = document.getElementById("ieHdStrengthVal");
+  const applyHdBtn = document.getElementById("ieApplyHdBtn");
   const brightInput = document.getElementById("ieBright");
   const contrastInput = document.getElementById("ieContrast");
   const saturateInput = document.getElementById("ieSaturate");
@@ -144,7 +150,7 @@
       resetAll(true);
       dropzone.classList.add("hidden");
       canvasWrap.classList.remove("hidden");
-      [undoBtn, resetBtn, sendToPdfBtn, downloadBtn, quickSaveBtn].forEach((b) => {
+      [undoBtn, resetBtn, hdCleanBtn, sendToPdfBtn, downloadBtn, quickSaveBtn].forEach((b) => {
         if (b) b.disabled = false;
       });
       if (quickPresetSel && quickPresetSel.value) {
@@ -754,6 +760,238 @@
     renderDisplay();
   });
 
+  // Clean & HD Photo / Document Converter
+  if (hdStrengthInput && hdStrengthVal) {
+    hdStrengthInput.addEventListener("input", () => {
+      hdStrengthVal.textContent = `${hdStrengthInput.value}%`;
+    });
+  }
+
+  function progressiveUpscaleCanvas(src, targetW, targetH) {
+    let cur = src;
+    let cw = src.width;
+    let ch = src.height;
+    while (cw < targetW || ch < targetH) {
+      const nextW = cw < targetW ? Math.min(targetW, Math.round(cw * 1.45)) : targetW;
+      const nextH = ch < targetH ? Math.min(targetH, Math.round(ch * 1.45)) : targetH;
+      const stepC = resizeCanvasCopy(cur, Math.max(cw, nextW), Math.max(ch, nextH), "image/png");
+      cur = stepC;
+      cw = cur.width;
+      ch = cur.height;
+      if (cw === targetW && ch === targetH) break;
+    }
+    if (cur.width !== targetW || cur.height !== targetH) {
+      cur = resizeCanvasCopy(cur, targetW, targetH, "image/png");
+    }
+    return cur;
+  }
+
+  async function runCleanAndHdEnhance() {
+    if (!originalImage) return showToast("Pehle ek image open karein.", "error");
+    applyPendingDimensions(true);
+    const mode = hdModeSel ? hdModeSel.value : "photo";
+    const scaleOpt = hdScaleSel ? hdScaleSel.value : "auto";
+    const strength = Math.max(0.25, Math.min(1, Number(hdStrengthInput ? hdStrengthInput.value : 70) / 100));
+
+    setBusy(true, "Cleaning & enhancing to HD...", 25);
+    await new Promise((r) => setTimeout(r, 30));
+
+    try {
+      pushHistory();
+      bakeAngleAndFiltersIfNeeded();
+
+      const w0 = workingCanvas.width;
+      const h0 = workingCanvas.height;
+      const maxCur = Math.max(w0, h0);
+      const CAP = 2880;
+      let targetW = w0;
+      let targetH = h0;
+
+      if (scaleOpt === "2x") {
+        const s = Math.min(2, CAP / maxCur);
+        targetW = Math.max(w0, Math.round(w0 * s));
+        targetH = Math.max(h0, Math.round(h0 * s));
+      } else if (scaleOpt === "1920" && maxCur < 1920) {
+        const s = Math.min(CAP / maxCur, 1920 / maxCur);
+        targetW = Math.round(w0 * s);
+        targetH = Math.round(h0 * s);
+      } else if (scaleOpt === "auto" && maxCur < 1280) {
+        const s = Math.min(CAP / maxCur, 1280 / maxCur);
+        targetW = Math.round(w0 * s);
+        targetH = Math.round(h0 * s);
+      }
+
+      const upscaled = (targetW !== w0 || targetH !== h0)
+        ? progressiveUpscaleCanvas(workingCanvas, targetW, targetH)
+        : resizeCanvasCopy(workingCanvas, w0, h0, "image/png");
+
+      setBusy(true, "Removing grain & enhancing clarity...", 55);
+      await new Promise((r) => setTimeout(r, 20));
+
+      const w = upscaled.width;
+      const h = upscaled.height;
+      const uctx = upscaled.getContext("2d");
+      const imgData = uctx.getImageData(0, 0, w, h);
+      const src = imgData.data;
+      const len = src.length;
+      const denoised = new Uint8ClampedArray(len);
+
+      // 1) Fast Edge-Preserving Bilateral Denoise (cleans noise/JPEG blocks without blurring edges)
+      const noiseThr = mode === "doc" ? 32 + strength * 38 : 24 + strength * 32;
+      const rowStride = w * 4;
+      denoised.set(src);
+      for (let y = 1; y < h - 1; y++) {
+        const rowOff = y * rowStride;
+        for (let x = 1; x < w - 1; x++) {
+          const idx = rowOff + x * 4;
+          if (src[idx + 3] === 0) continue;
+          const r0 = src[idx], g0 = src[idx + 1], b0 = src[idx + 2];
+          let sumR = r0 * 2.4, sumG = g0 * 2.4, sumB = b0 * 2.4, wSum = 2.4;
+
+          for (let dy = -1; dy <= 1; dy++) {
+            const nRow = (y + dy) * rowStride;
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nIdx = nRow + (x + dx) * 4;
+              const nr = src[nIdx], ng = src[nIdx + 1], nb = src[nIdx + 2];
+              const diff = (Math.abs(r0 - nr) + Math.abs(g0 - ng) + Math.abs(b0 - nb)) * 0.3333;
+              if (diff < noiseThr) {
+                const wt = 1 - diff / noiseThr;
+                sumR += nr * wt;
+                sumG += ng * wt;
+                sumB += nb * wt;
+                wSum += wt;
+              }
+            }
+          }
+          denoised[idx] = Math.round(sumR / wSum);
+          denoised[idx + 1] = Math.round(sumG / wSum);
+          denoised[idx + 2] = Math.round(sumB / wSum);
+        }
+      }
+
+      // 2) Histogram Auto-Levels + Tone Clarity / Document Whitening
+      const hist = new Uint32Array(256);
+      const totalPx = w * h;
+      const sampleStep = Math.max(1, Math.floor(totalPx / 45000));
+      let sampleCount = 0;
+      for (let p = 0; p < totalPx; p += sampleStep) {
+        const i = p * 4;
+        if (denoised[i + 3] < 20) continue;
+        const lum = Math.min(255, Math.max(0, Math.round(0.299 * denoised[i] + 0.587 * denoised[i + 1] + 0.114 * denoised[i + 2])));
+        hist[lum]++;
+        sampleCount++;
+      }
+
+      let loLum = 0, hiLum = 255;
+      if (sampleCount > 100) {
+        const loCut = sampleCount * (mode === "doc" ? 0.035 : 0.012);
+        const hiCut = sampleCount * (mode === "doc" ? 0.86 : 0.988);
+        let acc = 0;
+        for (let b = 0; b < 256; b++) {
+          acc += hist[b];
+          if (acc >= loCut) { loLum = b; break; }
+        }
+        acc = 0;
+        for (let b = 0; b < 256; b++) {
+          acc += hist[b];
+          if (acc >= hiCut) { hiLum = b; break; }
+        }
+      }
+      const span = Math.max(32, hiLum - loLum);
+      const toneBlend = mode === "doc" ? 0.82 + strength * 0.15 : 0.35 + strength * 0.35;
+      const vibBoost = mode === "doc" ? 0 : 0.12 * strength;
+      const gamma = mode === "doc" ? 0.88 : 0.94;
+
+      const toned = new Uint8ClampedArray(len);
+      for (let i = 0; i < len; i += 4) {
+        toned[i + 3] = denoised[i + 3];
+        if (denoised[i + 3] === 0) continue;
+        let r = denoised[i], g = denoised[i + 1], b = denoised[i + 2];
+
+        const stretchR = Math.min(255, Math.max(0, ((r - loLum) * 255) / span));
+        const stretchG = Math.min(255, Math.max(0, ((g - loLum) * 255) / span));
+        const stretchB = Math.min(255, Math.max(0, ((b - loLum) * 255) / span));
+
+        // Subtle shadow clarity lift
+        const liftR = 255 * Math.pow(stretchR / 255, gamma);
+        const liftG = 255 * Math.pow(stretchG / 255, gamma);
+        const liftB = 255 * Math.pow(stretchB / 255, gamma);
+
+        r = r + (liftR - r) * toneBlend;
+        g = g + (liftG - g) * toneBlend;
+        b = b + (liftB - b) * toneBlend;
+
+        if (vibBoost > 0) {
+          const avg = (r + g + b) / 3;
+          const mx = Math.max(r, g, b);
+          const amt = vibBoost * (1 - Math.min(1, (mx - avg) / 128));
+          r += (r - avg) * amt;
+          g += (g - avg) * amt;
+          b += (b - avg) * amt;
+        }
+
+        toned[i] = Math.min(255, Math.max(0, Math.round(r)));
+        toned[i + 1] = Math.min(255, Math.max(0, Math.round(g)));
+        toned[i + 2] = Math.min(255, Math.max(0, Math.round(b)));
+      }
+
+      setBusy(true, "Sharpening HD details...", 85);
+      await new Promise((r) => setTimeout(r, 15));
+
+      // 3) Adaptive Unsharp Mask for HD Crispness
+      const sharpAmt = (mode === "doc" ? 0.65 : 0.45) + strength * 0.6;
+      const out = new Uint8ClampedArray(toned);
+      for (let y = 1; y < h - 1; y++) {
+        const rowOff = y * rowStride;
+        for (let x = 1; x < w - 1; x++) {
+          const idx = rowOff + x * 4;
+          if (toned[idx + 3] === 0) continue;
+          const up = idx - rowStride;
+          const dn = idx + rowStride;
+          for (let c = 0; c < 3; c++) {
+            const center = toned[idx + c];
+            const blurVal = (
+              toned[up - 4 + c] + toned[up + c] * 2 + toned[up + 4 + c] +
+              toned[idx - 4 + c] * 2 + center * 4 + toned[idx + 4 + c] * 2 +
+              toned[dn - 4 + c] + toned[dn + c] * 2 + toned[dn + 4 + c]
+            ) * 0.0625;
+            const detail = center - blurVal;
+            if (Math.abs(detail) > 2.5) {
+              out[idx + c] = Math.min(255, Math.max(0, Math.round(center + detail * sharpAmt)));
+            }
+          }
+        }
+      }
+
+      imgData.data.set(out);
+      uctx.putImageData(imgData, 0, 0);
+
+      workingCanvas.width = w;
+      workingCanvas.height = h;
+      workingCtx.clearRect(0, 0, w, h);
+      workingCtx.drawImage(upscaled, 0, 0);
+
+      if (Number(qualityInput.value) < 95) {
+        qualityInput.value = 95;
+        qualityVal.textContent = "95%";
+      }
+      targetKbInput.value = "";
+      syncKbChips("");
+      pendingDimEdit = false;
+      renderDisplay();
+      showToast(`✨ Clean HD Ready (${w}×${h} px)!`, "success");
+    } catch (err) {
+      console.error(err);
+      showToast(`HD Enhance failed: ${err.message}`, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (hdCleanBtn) hdCleanBtn.addEventListener("click", runCleanAndHdEnhance);
+  if (applyHdBtn) applyHdBtn.addEventListener("click", runCleanAndHdEnhance);
+
   // Filters
   [brightInput, contrastInput, saturateInput, blurInput, grayInput, sepiaInput, invertInput].forEach((el) => {
     el.addEventListener("input", () => {
@@ -1360,17 +1598,24 @@
     scheduleSizeEstimate();
   });
 
+  let isExporting = false;
   async function doDownload() {
     if (!originalImage) return showToast("Pehle ek image open karein.", "error");
-    applyPendingDimensions(true);
-    const res = await buildOptimizedBlob(true);
-    const blob = res && res.blob;
-    if (!blob) return showToast("Export failed.", "error");
-    const mime = res.mime || "image/jpeg";
-    const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
-    const fname = `${(outNameInput.value || "edited-image").trim()}.${ext}`;
-    downloadBlob(blob, fname);
-    showToast(`Saved ${fname} (${res.width}×${res.height} • ${formatBytes(blob.size)})`, "success");
+    if (isExporting) return;
+    isExporting = true;
+    try {
+      applyPendingDimensions(true);
+      const res = await buildOptimizedBlob(true);
+      const blob = res && res.blob;
+      if (!blob) return showToast("Export failed.", "error");
+      const mime = res.mime || "image/jpeg";
+      const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+      const fname = `${(outNameInput.value || "edited-image").trim()}.${ext}`;
+      downloadBlob(blob, fname);
+      showToast(`Saved ${fname} (${res.width}×${res.height} • ${formatBytes(blob.size)})`, "success");
+    } finally {
+      isExporting = false;
+    }
   }
 
   downloadBtn.addEventListener("click", doDownload);

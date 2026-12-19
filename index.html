@@ -8,7 +8,7 @@
   <title>DocuStudio Pro — Scanner, Image Editor &amp; PDF / Word / Excel App</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20261219b" />
 </head>
 <body>
   <div id="appFrame" class="android-shell">
@@ -413,6 +413,7 @@
             <input id="ieBatchInput" type="file" accept="image/*" multiple hidden />
             <button id="ieUndoBtn" class="btn btn-ghost" type="button" disabled>↩ Undo</button>
             <button id="ieResetBtn" class="btn btn-ghost" type="button" disabled>↺ Reset All</button>
+            <button id="ieHdCleanBtn" class="btn btn-secondary" type="button" disabled title="Clean noise &amp; enhance to HD">✨ Clean &amp; HD</button>
             <button id="ieSendToPdfBtn" class="btn btn-secondary" type="button" disabled>🖼️ Send to Image→PDF</button>
             <button id="ieDownloadBtn" class="btn btn-primary" type="button" disabled>⬇ Download</button>
           </div>
@@ -453,7 +454,7 @@
             <div class="subtabs">
               <button class="subtab active" data-subtab="resize">Resize</button>
               <button class="subtab" data-subtab="crop">Crop</button>
-              <button class="subtab" data-subtab="adjust">Filters</button>
+              <button class="subtab" data-subtab="adjust">HD &amp; Filters</button>
               <button class="subtab" data-subtab="overlay">Text/Draw</button>
               <button class="subtab" data-subtab="pro">Sign/Sheet</button>
               <button class="subtab" data-subtab="export">Export</button>
@@ -575,6 +576,33 @@
             </div>
 
             <div class="subtab-pane" data-pane="adjust">
+              <div class="control-group format-lock-box" style="flex-direction:column; align-items:stretch; cursor:default; margin-bottom:4px;">
+                <label class="group-title" style="color:var(--accent); margin:0;">✨ Clean &amp; Convert to HD Quality</label>
+                <p class="hint" style="margin:0;">Dull, noisy ya blurry normal photo ko saaf karke crisp HD me badle.</p>
+                <div class="row-2">
+                  <div class="field" style="margin:0;">
+                    <label for="ieHdMode">Enhance Mode</label>
+                    <select id="ieHdMode">
+                      <option value="photo" selected>HD Photo Clean (Natural)</option>
+                      <option value="doc">Clean Document / Paper</option>
+                    </select>
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label for="ieHdScale">HD Output Size</label>
+                    <select id="ieHdScale">
+                      <option value="auto" selected>Auto HD (min 1280px)</option>
+                      <option value="1920">Full HD (min 1920px)</option>
+                      <option value="2x">2× Resolution</option>
+                      <option value="keep">Same Size (Clean Only)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field" style="margin:0;">
+                  <label for="ieHdStrength">Clean &amp; Sharpness: <strong id="ieHdStrengthVal">70%</strong></label>
+                  <input id="ieHdStrength" type="range" min="25" max="100" value="70" />
+                </div>
+                <button id="ieApplyHdBtn" class="btn btn-primary full-width" type="button">✨ Clean &amp; Convert to HD</button>
+              </div>
               <div class="control-group">
                 <label class="group-title">Quick Filter Presets</label>
                 <div class="preset-chips">
@@ -1374,15 +1402,15 @@ Document Scan PDF | 5 | 50</textarea>
   <script src="vendor/tesseract.min.js"></script>
 
   <!-- App Modules -->
-  <script src="js/app.js"></script>
-  <script src="js/scanner.js"></script>
-  <script src="js/image-editor.js"></script>
-  <script src="js/image-to-pdf.js"></script>
-  <script src="js/pdf-to-word.js"></script>
-  <script src="js/word-to-pdf.js"></script>
-  <script src="js/excel-to-pdf.js"></script>
-  <script src="js/pdf-to-excel.js"></script>
-  <script src="js/pdf-tools.js"></script>
-  <script src="js/notes-doc.js"></script>
+  <script src="js/app.js?v=20261219b"></script>
+  <script src="js/scanner.js?v=20261219b"></script>
+  <script src="js/image-editor.js?v=20261219b"></script>
+  <script src="js/image-to-pdf.js?v=20261219b"></script>
+  <script src="js/pdf-to-word.js?v=20261219b"></script>
+  <script src="js/word-to-pdf.js?v=20261219b"></script>
+  <script src="js/excel-to-pdf.js?v=20261219b"></script>
+  <script src="js/pdf-to-excel.js?v=20261219b"></script>
+  <script src="js/pdf-tools.js?v=20261219b"></script>
+  <script src="js/notes-doc.js?v=20261219b"></script>
 </body>
 </html>
