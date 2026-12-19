@@ -27,6 +27,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-cap6-${{ runner.os }}-${{ hashFiles('.github/workflows/build-apk.yml') }}
+          restore-keys: |
+            gradle-cap6-${{ runner.os }}-
+
       - name: Setup Android SDK 34 & Licenses
         run: |
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -350,13 +360,22 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          set +e
-          ./gradlew assembleDebug --no-daemon --stacktrace > ../gradle-build.log 2>&1
-          RC=$?
-          set -e
+          RC=1
+          for attempt in 1 2; do
+            echo "Gradle build attempt $attempt..."
+            set +e
+            ./gradlew assembleDebug --no-daemon --stacktrace > ../gradle-build.log 2>&1
+            RC=$?
+            set -e
+            if [ $RC -eq 0 ]; then
+              break
+            fi
+            echo "Attempt $attempt failed, retrying in 8s..."
+            sleep 8
+          done
           tail -n 60 ../gradle-build.log
           if [ $RC -ne 0 ]; then
-            grep -E "FAILURE:|What went wrong:|Execution failed|error:|Exception" ../gradle-build.log | head -n 20 | while IFS= read -r line; do
+            grep -E "FAILURE:|What went wrong:|Execution failed|error:|Exception|Caused by:" ../gradle-build.log | head -n 20 | while IFS= read -r line; do
               echo "::error::$line"
             done
             exit $RC
