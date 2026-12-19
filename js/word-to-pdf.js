@@ -24,6 +24,7 @@
   const marginSel = document.getElementById("w2pMargin");
   const fontScaleInput = document.getElementById("w2pFontScale");
   const fontScaleVal = document.getElementById("w2pFontScaleVal");
+  const keepFormatCb = document.getElementById("w2pKeepFormat");
 
   let currentFileName = "document.docx";
   let hasDoc = false;
@@ -126,7 +127,7 @@
       const pdfH = pdf.internal.pageSize.getHeight();
 
       const canvas = await window.html2canvas(renderStage, {
-        scale: 2,
+        scale: keepFormatCb && keepFormatCb.checked ? 2.5 : 2,
         backgroundColor: "#ffffff",
         useCORS: true,
         logging: false,

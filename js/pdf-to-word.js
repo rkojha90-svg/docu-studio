@@ -24,6 +24,7 @@
   const convertBtn = document.getElementById("p2wConvertBtn");
 
   const modeSel = document.getElementById("p2wMode");
+  const exactFormatCb = document.getElementById("p2wExactFormat");
   const ocrLangSel = document.getElementById("p2wOcrLang");
   const ocrLangField = document.getElementById("p2wOcrField");
   const autoTablesCb = document.getElementById("p2wAutoTables");
@@ -41,11 +42,19 @@
     (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost");
 
   function syncModeUi() {
+    const exact = exactFormatCb && exactFormatCb.checked;
+    if (exact) {
+      modeSel.value = "visual";
+      modeSel.disabled = true;
+    } else {
+      modeSel.disabled = false;
+    }
     const mode = modeSel.value;
     if (scaleField) scaleField.classList.toggle("hidden", mode === "smart");
     if (ocrLangField) ocrLangField.classList.toggle("hidden", mode !== "ocr");
   }
   modeSel.addEventListener("change", syncModeUi);
+  if (exactFormatCb) exactFormatCb.addEventListener("change", syncModeUi);
   syncModeUi();
 
   // Sanitize ligatures and illegal XML 1.0 characters so Word (.docx) opens cleanly every time
@@ -339,6 +348,21 @@
     return validCols.length >= 2 ? validCols : null;
   }
 
+  function detectLineAlignment(line, pageWidth, docxLib) {
+    const { AlignmentType } = docxLib;
+    if (!AlignmentType || !pageWidth) return undefined;
+    const mid = (line.startX + line.endX) / 2;
+    const leftMargin = line.startX;
+    const rightMargin = pageWidth - line.endX;
+    if (Math.abs(mid - pageWidth / 2) <= 22 && leftMargin > 70 && rightMargin > 70) {
+      return AlignmentType.CENTER;
+    }
+    if (rightMargin <= 75 && leftMargin > pageWidth * 0.48) {
+      return AlignmentType.RIGHT;
+    }
+    return AlignmentType.LEFT;
+  }
+
   function buildSmartBlocksForPage(pg, docxLib) {
     const { Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle } = docxLib;
     const blocks = [];
@@ -429,6 +453,7 @@
         blocks.push(
           new Paragraph({
             heading: HeadingLevel.HEADING_1,
+            alignment: detectLineAlignment(line, pg.width, docxLib),
             spacing: { before: 180, after: 80 },
             children: makeTextRuns(flattenLineRuns(line), line.size, docxLib),
           })
@@ -441,6 +466,7 @@
         blocks.push(
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
+            alignment: detectLineAlignment(line, pg.width, docxLib),
             spacing: { before: 140, after: 60 },
             children: makeTextRuns(flattenLineRuns(line), line.size, docxLib),
           })
@@ -500,6 +526,7 @@
 
       blocks.push(
         new Paragraph({
+          alignment: detectLineAlignment(line, pg.width, docxLib),
           spacing: { after: 110, line: 276 },
           children: makeTextRuns(mergedRuns, line.size, docxLib),
         })
@@ -531,15 +558,60 @@
     const docxLib = window.docx;
     const { Document, Packer, Paragraph, TextRun, ImageRun, PageBreak } = docxLib;
 
-    const mode = modeSel.value;
+    const exactLock = Boolean(exactFormatCb && exactFormatCb.checked);
+    const mode = exactLock ? "visual" : modeSel.value;
     const keepBreaks = pageBreaksCb.checked;
-    const scale = parseFloat(scaleSel.value) || 2;
+    const scale = exactLock ? Math.max(2.2, parseFloat(scaleSel.value) || 2.2) : (parseFloat(scaleSel.value) || 2);
     const ocrLang = ocrLangSel ? ocrLangSel.value : "tess-eng";
 
-    setBusy(true, "Converting PDF to Word (.docx)...", 2);
+    setBusy(true, exactLock ? "Locking exact PDF layout into Word..." : "Converting PDF to Word (.docx)...", 2);
     try {
       const pdf = await getPdfDocument(currentPdfBytes.slice());
+
+      if (exactLock) {
+        const sections = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          setBusy(true, `Preserving exact layout page ${p} of ${pdf.numPages}...`, Math.round((p / pdf.numPages) * 100));
+          const pageObj = await pdf.getPage(p);
+          const vp1 = pageObj.getViewport({ scale: 1 });
+          const img = await renderPageToPngBuffer(pdf, p, scale);
+          // Exact PDF page points -> Word 96-DPI pixels (1 pt = 96/72 px) & twips (1 pt = 20 twips)
+          const pxW = Math.max(100, Math.round((vp1.width * 96) / 72));
+          const pxH = Math.max(100, Math.round((vp1.height * 96) / 72));
+          sections.push({
+            properties: {
+              page: {
+                size: {
+                  width: Math.max(2000, Math.round(vp1.width * 20)),
+                  height: Math.max(2000, Math.round(vp1.height * 20)),
+                },
+                margin: { top: 0, right: 0, bottom: 0, left: 0 },
+              },
+            },
+            children: [
+              new Paragraph({
+                spacing: { before: 0, after: 0 },
+                children: [
+                  new ImageRun({
+                    data: img.bytes,
+                    transformation: { width: pxW, height: pxH },
+                  }),
+                ],
+              }),
+            ],
+          });
+        }
+        const doc = new Document({ sections });
+        const blob = await Packer.toBlob(doc);
+        const outName = `${stripExt(currentFileName)}_exact.docx`;
+        downloadBlob(blob, outName);
+        showToast(`Saved ${outName} (100% Exact Format • ${formatBytes(blob.size)})`, "success");
+        return;
+      }
+
       const children = [];
+      const firstW = (parsedPages[0] && parsedPages[0].width) || 595.28;
+      const firstH = (parsedPages[0] && parsedPages[0].height) || 841.89;
 
       for (let p = 1; p <= pdf.numPages; p++) {
         setBusy(
@@ -565,7 +637,6 @@
           });
         } else if (mode === "visual" || !pgData || pgData.lines.length === 0) {
           const img = await renderPageToPngBuffer(pdf, p, scale);
-          // Fit cleanly inside 0.5in margins of A4/Letter Word document (~690px width, ~940px height)
           const ratio = Math.min(1, 680 / img.width, 930 / img.height);
           children.push(
             new Paragraph({
@@ -594,6 +665,10 @@
           {
             properties: {
               page: {
+                size: {
+                  width: Math.max(2000, Math.round(firstW * 20)),
+                  height: Math.max(2000, Math.round(firstH * 20)),
+                },
                 margin: { top: 720, right: 720, bottom: 720, left: 720 },
               },
             },

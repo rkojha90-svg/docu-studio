@@ -873,6 +873,13 @@
 
           <div class="card">
             <div class="step-pill">Step 2 • Conversion Mode</div>
+            <label class="format-lock-box">
+              <input id="p2wExactFormat" type="checkbox" />
+              <div>
+                <strong>🔒 Lock Exact Original Format</strong>
+                <small>Same-to-same page size, layout, font &amp; design (Format bilkul change nahi hoga)</small>
+              </div>
+            </label>
             <h3 class="card-title">Word (.docx) Settings</h3>
             <div class="field">
               <label for="p2wMode">Output Mode</label>
@@ -974,6 +981,13 @@
               <label for="w2pFontScale">Font Scale: <strong id="w2pFontScaleVal">100%</strong></label>
               <input id="w2pFontScale" type="range" min="75" max="130" value="100" />
             </div>
+            <label class="format-lock-box">
+              <input id="w2pKeepFormat" type="checkbox" checked />
+              <div>
+                <strong>🔒 Keep Original Word Layout</strong>
+                <small>High-DPI 2.5x render preserves tables, alignment &amp; formatting cleanly</small>
+              </div>
+            </label>
             <div class="info-box">
               <strong>Two Export Options:</strong><br />
               • <strong>Download PDF</strong>: Direct `.pdf` file download (supports Hindi/Unicode &amp; images).<br />
@@ -1058,6 +1072,13 @@
               <input id="e2pHeaderRow" type="checkbox" checked />
               <span>Treat First Row as Table Header</span>
             </label>
+            <label class="format-lock-box" style="margin-top:10px;">
+              <input id="e2pFitWidth" type="checkbox" checked />
+              <div>
+                <strong>🔒 Fit All Columns on Page Width</strong>
+                <small>Wide Excel sheets ko bina cut/split kiye same format me fit rakhega</small>
+              </div>
+            </label>
           </div>
         </div>
       </section>
@@ -1115,6 +1136,13 @@
             <label class="checkbox-row">
               <input id="p2eAutoNumbers" type="checkbox" checked />
               <span>Convert Numeric Cells to Excel Numbers</span>
+            </label>
+            <label class="format-lock-box" style="margin-top:10px;">
+              <input id="p2eKeepColWidths" type="checkbox" checked />
+              <div>
+                <strong>🔒 Preserve Column Widths &amp; Order</strong>
+                <small>Excel me columns cut/shrink (###) hone se bachaye</small>
+              </div>
             </label>
             <div class="info-box">
               <strong>Live Preview:</strong> Sliders adjust karne par table preview turant update hota hai — download karne se pehle columns verify kar sakte hain.

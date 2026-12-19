@@ -28,6 +28,7 @@
   const colGapInput = document.getElementById("p2eColGap");
   const colGapVal = document.getElementById("p2eColGapVal");
   const autoNumbersCb = document.getElementById("p2eAutoNumbers");
+  const keepColWidthsCb = document.getElementById("p2eKeepColWidths");
 
   let rawPageItems = []; // Array per page of [{ x, y, width, str }]
   let parsedMatrices = []; // Array per page of 2D arrays
@@ -228,6 +229,18 @@
   });
   wireDropzone(dropzone, handleFiles);
 
+  function applySheetColWidths(ws, matrix) {
+    if ((keepColWidthsCb && !keepColWidthsCb.checked) || !matrix.length) return;
+    const cols = Math.max(1, ...matrix.map((r) => r.length));
+    const widths = new Array(cols).fill(10);
+    matrix.forEach((row) => {
+      for (let c = 0; c < cols; c++) {
+        widths[c] = Math.max(widths[c], Math.min(55, String(row[c] ?? "").length + 3));
+      }
+    });
+    ws["!cols"] = widths.map((wch) => ({ wch }));
+  }
+
   function buildWorkbook() {
     const XLSX = window.XLSX;
     const wb = XLSX.utils.book_new();
@@ -239,11 +252,15 @@
         if (parsedMatrices.length > 1) combined.push([`--- Page ${idx + 1} ---`]);
         combined.push(...m);
       });
-      const ws = XLSX.utils.aoa_to_sheet(combined.length ? combined : [["No data extracted"]]);
+      const data = combined.length ? combined : [["No data extracted"]];
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      applySheetColWidths(ws, data);
       XLSX.utils.book_append_sheet(wb, ws, "Extracted_Data");
     } else {
       parsedMatrices.forEach((m, idx) => {
-        const ws = XLSX.utils.aoa_to_sheet(m.length ? m : [["No data on page"]]);
+        const data = m.length ? m : [["No data on page"]];
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        applySheetColWidths(ws, data);
         XLSX.utils.book_append_sheet(wb, ws, `Page_${idx + 1}`);
       });
     }

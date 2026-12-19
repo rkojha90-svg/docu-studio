@@ -27,6 +27,7 @@
   const fontSizeInput = document.getElementById("e2pFontSize");
   const fontSizeVal = document.getElementById("e2pFontSizeVal");
   const headerRowCb = document.getElementById("e2pHeaderRow");
+  const fitWidthCb = document.getElementById("e2pFitWidth");
 
   let workbook = null;
   let currentFileName = "workbook.xlsx";
@@ -156,8 +157,9 @@
         if (!matrix.length) return;
 
         const cols = matrix[0].length;
+        const fitWidth = !fitWidthCb || fitWidthCb.checked;
         const sheetOrient =
-          orientPref === "auto" ? (cols > 6 ? "landscape" : "portrait") : orientPref;
+          orientPref === "auto" ? (cols > 5 ? "landscape" : "portrait") : orientPref;
 
         if (addedAnyPage) {
           pdf.addPage(pageSize, sheetOrient);
@@ -171,15 +173,37 @@
         const head = useHeader ? [matrix[0]] : undefined;
         const body = useHeader ? matrix.slice(1) : matrix;
 
+        // Compute proportional column widths when preserving sheet format
+        let columnStyles = undefined;
+        let effFontSize = fontSize;
+        if (fitWidth && cols > 0) {
+          const usableW = pdf.internal.pageSize.getWidth() - 48;
+          const colMaxChars = new Array(cols).fill(4);
+          matrix.slice(0, 120).forEach((row) => {
+            for (let c = 0; c < cols; c++) {
+              colMaxChars[c] = Math.max(colMaxChars[c], Math.min(36, String(row[c] || "").length));
+            }
+          });
+          const totalChars = colMaxChars.reduce((a, b) => a + b, 0) || cols;
+          columnStyles = {};
+          for (let c = 0; c < cols; c++) {
+            columnStyles[c] = { cellWidth: Math.max(24, (colMaxChars[c] / totalChars) * usableW) };
+          }
+          if (cols > 8) effFontSize = Math.min(fontSize, 7);
+        }
+
         pdf.autoTable({
           startY: 38,
           head,
           body,
           theme,
           margin: { top: 38, left: 24, right: 24, bottom: 28 },
+          tableWidth: fitWidth ? "wrap" : "auto",
+          horizontalPageBreak: !fitWidth,
+          columnStyles,
           styles: {
-            fontSize,
-            cellPadding: 4,
+            fontSize: effFontSize,
+            cellPadding: cols > 8 ? 2.5 : 4,
             overflow: "linebreak",
           },
           headStyles: {
