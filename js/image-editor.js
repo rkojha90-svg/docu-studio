@@ -106,6 +106,17 @@
   let drawActive = false;
   let cropRect = { x: 0, y: 0, w: 0, h: 0 }; // in displayed canvas CSS coords relative to canvasContainer
   let sizeEstimateTimer = null;
+  let pendingDimEdit = false;
+
+  function isImageFile(f) {
+    if (!f) return false;
+    if (f.type && f.type.startsWith("image/")) return true;
+    return /\.(jpe?g|png|webp|gif|bmp|avif|svg)$/i.test(f.name || "");
+  }
+
+  function clampPx(n) {
+    return Math.max(1, Math.min(12000, Math.round(Number(n) || 1)));
+  }
 
   // Subtabs
   document.querySelectorAll(".subtab").forEach((btn) => {
@@ -120,7 +131,7 @@
 
   // Load Image
   function handleFiles(files) {
-    const file = files.find((f) => f.type.startsWith("image/"));
+    const file = files.find(isImageFile);
     if (!file) {
       showToast("Please select a valid image file.", "error");
       return;
@@ -258,6 +269,7 @@
     if (document.activeElement !== widthInput && document.activeElement !== heightInput) {
       widthInput.value = pxToUnitVal(outW);
       heightInput.value = pxToUnitVal(outH);
+      pendingDimEdit = false;
     }
 
     if (!skipEstimate) scheduleSizeEstimate();
@@ -285,6 +297,7 @@
       if (!originalImage) return;
       widthInput.value = pxToUnitVal(canvas.width);
       heightInput.value = pxToUnitVal(canvas.height);
+      pendingDimEdit = false;
     });
   }
 
@@ -292,9 +305,17 @@
     clearTimeout(sizeEstimateTimer);
     sizeEstimateTimer = setTimeout(async () => {
       if (!originalImage) return;
-      const blob = await buildOptimizedBlob(false);
-      estSizeEl.textContent = blob ? `Est. size: ${formatBytes(blob.size)}` : "Est. size: —";
-    }, 220);
+      const res = await buildOptimizedBlob(true);
+      const blob = res && res.blob;
+      if (blob) {
+        const dimTxt = res.width && res.height && (res.width !== canvas.width || res.height !== canvas.height)
+          ? ` (${res.width}×${res.height})`
+          : "";
+        estSizeEl.textContent = `Est. size: ${formatBytes(blob.size)}${dimTxt}`;
+      } else {
+        estSizeEl.textContent = "Est. size: —";
+      }
+    }, 180);
   }
 
   function canvasToBlobAsync(c, mime, q) {
@@ -321,22 +342,29 @@
     return new Blob([out], { type: "image/jpeg" });
   }
 
-  async function buildOptimizedBlob(allowDownscale = true) {
-    const baseCanvas = exportFinalCanvas();
-    let mime = formatSelect.value;
-    const targetKbVal = Number(targetKbInput.value);
+  function resizeCanvasCopy(src, w, h, targetMime) {
+    const sc = document.createElement("canvas");
+    sc.width = w;
+    sc.height = h;
+    const sctx = sc.getContext("2d");
+    if (targetMime === "image/jpeg") {
+      sctx.fillStyle = "#ffffff";
+      sctx.fillRect(0, 0, w, h);
+    }
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = "high";
+    sctx.drawImage(src, 0, 0, w, h);
+    return sc;
+  }
+
+  async function compressCanvasToTarget(baseCanvas, rawMime, targetKbVal, enforceMin10, qualityPct = 92, allowDownscale = true) {
     const hasTarget = targetKbVal > 0;
-    const enforceMin10 = min10KbCb.checked;
+    let mime = rawMime || "image/jpeg";
+    if (hasTarget && mime === "image/png") mime = "image/jpeg";
     const minBytes = enforceMin10 ? 10 * 1024 : 0;
 
-    // If user requested a specific KB size and format is PNG, switch to JPEG for accurate KB sizing
-    if (hasTarget && mime === "image/png") {
-      mime = "image/jpeg";
-    }
-
     if (!hasTarget) {
-      let q = Number(qualityInput.value) / 100;
-      let blob = await canvasToBlobAsync(baseCanvas, mime, q);
+      let blob = await canvasToBlobAsync(baseCanvas, mime, Number(qualityPct) / 100);
       if (enforceMin10 && blob && blob.size < minBytes) {
         if (mime === "image/jpeg" || mime === "image/webp") {
           blob = await canvasToBlobAsync(baseCanvas, mime, 1.0);
@@ -345,55 +373,74 @@
           blob = await padJpegToMinBytes(blob, 10400);
         }
       }
-      return blob;
+      return { blob, mime, width: baseCanvas.width, height: baseCanvas.height };
     }
 
     const effectiveKb = Math.max(enforceMin10 ? 10 : 1, targetKbVal);
     const maxBytes = effectiveKb * 1024;
+    const padTargetBytes = maxBytes <= 10240 ? 10240 : 10400;
 
-    // Try high quality binary search first (0.98 down to 0.60) to keep crisp visual quality
-    async function bestQualityAtCanvas(c) {
-      let low = 0.60;
-      let high = 0.98;
-      let bestBlob = null;
-      for (let i = 0; i < 8; i++) {
+    async function searchQualityRange(c, lo, hi, steps = 8) {
+      let best = null;
+      let low = lo;
+      let high = hi;
+      for (let i = 0; i < steps; i++) {
         const mid = (low + high) / 2;
         const b = await canvasToBlobAsync(c, mime, mid);
         if (!b) break;
         if (b.size <= maxBytes) {
-          bestBlob = b;
+          best = b;
           low = mid;
         } else {
           high = mid;
         }
       }
-      if (!bestBlob) {
-        bestBlob = await canvasToBlobAsync(c, mime, low);
-      }
-      return bestBlob;
+      return best;
     }
 
+    // 1) Try max/high quality first [0.55 .. 0.96] at exact requested dimensions, short-circuiting if min quality still exceeds target
+    async function bestQualityAtCanvas(c) {
+      const top = await canvasToBlobAsync(c, mime, 0.96);
+      if (top && top.size <= maxBytes) return top;
+      const midCheck = await canvasToBlobAsync(c, mime, 0.55);
+      if (midCheck && midCheck.size <= maxBytes) {
+        return (await searchQualityRange(c, 0.55, 0.96, 6)) || midCheck;
+      }
+      const lowCheck = await canvasToBlobAsync(c, mime, 0.14);
+      if (!lowCheck || lowCheck.size > maxBytes) {
+        return lowCheck;
+      }
+      return (await searchQualityRange(c, 0.14, 0.55, 6)) || lowCheck;
+    }
+
+    let finalW = baseCanvas.width;
+    let finalH = baseCanvas.height;
     let candidate = await bestQualityAtCanvas(baseCanvas);
 
-    // If still larger than maxBytes, gently scale down while preserving crisp quality (>= 0.65)
+    // 2) Only if even lowest quality on exact canvas exceeds maxBytes, downscale smoothly until <= maxBytes
     if (allowDownscale && candidate && candidate.size > maxBytes) {
-      let scale = 0.88;
-      for (let step = 0; step < 8; step++) {
-        const sw = Math.max(60, Math.round(baseCanvas.width * scale));
-        const sh = Math.max(60, Math.round(baseCanvas.height * scale));
-        const sc = document.createElement("canvas");
-        sc.width = sw;
-        sc.height = sh;
-        const sctx = sc.getContext("2d");
-        sctx.imageSmoothingEnabled = true;
-        sctx.imageSmoothingQuality = "high";
-        sctx.drawImage(baseCanvas, 0, 0, sw, sh);
-        const testBlob = await bestQualityAtCanvas(sc);
-        if (testBlob) {
-          candidate = testBlob;
-          if (testBlob.size <= maxBytes) break;
+      let scale = Math.min(0.86, Math.max(0.06, Math.sqrt(maxBytes / candidate.size) * 0.92));
+      for (let step = 0; step < 12; step++) {
+        const sw = Math.max(24, Math.round(baseCanvas.width * scale));
+        const sh = Math.max(24, Math.round(baseCanvas.height * scale));
+        const sc = resizeCanvasCopy(baseCanvas, sw, sh, mime);
+        const quickLow = await canvasToBlobAsync(sc, mime, 0.14);
+        if (quickLow && quickLow.size <= maxBytes) {
+          const testBlob = await bestQualityAtCanvas(sc);
+          if (testBlob) {
+            candidate = testBlob;
+            finalW = sw;
+            finalH = sh;
+            if (testBlob.size <= maxBytes) break;
+          }
+        } else if (quickLow) {
+          candidate = quickLow;
+          finalW = sw;
+          finalH = sh;
         }
-        scale *= 0.84;
+        scale = quickLow && quickLow.size > maxBytes
+          ? Math.min(scale * 0.78, Math.max(0.04, scale * Math.sqrt(maxBytes / quickLow.size) * 0.9))
+          : scale * 0.78;
       }
     }
 
@@ -402,19 +449,39 @@
       const hi = await canvasToBlobAsync(baseCanvas, mime, 1.0);
       if (hi && hi.size >= minBytes && hi.size <= Math.max(maxBytes, 12288)) {
         candidate = hi;
+        finalW = baseCanvas.width;
+        finalH = baseCanvas.height;
       } else if (mime === "image/jpeg") {
-        candidate = await padJpegToMinBytes(candidate, 10400);
+        candidate = await padJpegToMinBytes(candidate, padTargetBytes);
       }
     }
-    return candidate;
+    return { blob: candidate, mime, width: finalW, height: finalH };
   }
 
-  function exportFinalCanvas() {
+  async function buildOptimizedBlob(allowDownscale = true) {
+    const targetKbVal = Number(targetKbInput.value);
+    const hasTarget = targetKbVal > 0;
+    let mime = formatSelect ? formatSelect.value : "image/jpeg";
+    if (hasTarget && mime === "image/png") mime = "image/jpeg";
+
+    let baseCanvas = exportFinalCanvas(mime);
+    if (pendingDimEdit) {
+      const pw = clampPx(unitValToPx(widthInput.value) || baseCanvas.width);
+      const ph = clampPx(unitValToPx(heightInput.value) || baseCanvas.height);
+      if (pw !== baseCanvas.width || ph !== baseCanvas.height) {
+        baseCanvas = resizeCanvasCopy(baseCanvas, pw, ph, mime);
+      }
+    }
+    const enforceMin10 = min10KbCb ? min10KbCb.checked : true;
+    return compressCanvasToTarget(baseCanvas, mime, targetKbVal, enforceMin10, qualityInput.value, allowDownscale);
+  }
+
+  function exportFinalCanvas(targetMime = formatSelect ? formatSelect.value : "image/jpeg") {
     const out = document.createElement("canvas");
     out.width = canvas.width;
     out.height = canvas.height;
     const octx = out.getContext("2d");
-    if (formatSelect.value === "image/jpeg") {
+    if (targetMime === "image/jpeg") {
       octx.fillStyle = "#ffffff";
       octx.fillRect(0, 0, out.width, out.height);
     }
@@ -461,31 +528,73 @@
 
   // Resize Controls
   widthInput.addEventListener("input", () => {
-    if (!originalImage || !lockAspect.checked) return;
-    const w = Number(widthInput.value);
-    if (w > 0 && canvas.width > 0) {
-      heightInput.value = Math.max(1, Math.round((w * canvas.height) / canvas.width));
+    if (!originalImage) return;
+    pendingDimEdit = true;
+    if (lockAspect.checked) {
+      const wPx = unitValToPx(widthInput.value);
+      if (wPx > 0 && canvas.width > 0) {
+        const hPx = Math.max(1, Math.round((wPx * canvas.height) / canvas.width));
+        heightInput.value = pxToUnitVal(hPx);
+      }
     }
+    scheduleSizeEstimate();
   });
 
   heightInput.addEventListener("input", () => {
-    if (!originalImage || !lockAspect.checked) return;
-    const h = Number(heightInput.value);
-    if (h > 0 && canvas.height > 0) {
-      widthInput.value = Math.max(1, Math.round((h * canvas.width) / canvas.height));
+    if (!originalImage) return;
+    pendingDimEdit = true;
+    if (lockAspect.checked) {
+      const hPx = unitValToPx(heightInput.value);
+      if (hPx > 0 && canvas.height > 0) {
+        const wPx = Math.max(1, Math.round((hPx * canvas.width) / canvas.height));
+        widthInput.value = pxToUnitVal(wPx);
+      }
     }
+    scheduleSizeEstimate();
   });
 
   scalePct.addEventListener("input", () => {
     scalePctVal.textContent = `${scalePct.value}%`;
     if (!originalImage) return;
+    pendingDimEdit = true;
     const ratio = Number(scalePct.value) / 100;
-    widthInput.value = Math.max(1, Math.round(canvas.width * ratio));
-    heightInput.value = Math.max(1, Math.round(canvas.height * ratio));
+    const newW = clampPx(canvas.width * ratio);
+    const newH = clampPx(canvas.height * ratio);
+    widthInput.value = pxToUnitVal(newW);
+    heightInput.value = pxToUnitVal(newH);
+    metaInfo.textContent = `${newW} × ${newH} px`;
+    scheduleSizeEstimate();
   });
+
+  function applyPendingDimensions(silent = true) {
+    if (!originalImage || !pendingDimEdit) return false;
+    const targetW = clampPx(unitValToPx(widthInput.value) || canvas.width);
+    const targetH = clampPx(unitValToPx(heightInput.value) || canvas.height);
+    pendingDimEdit = false;
+    if (targetW !== canvas.width || targetH !== canvas.height) {
+      applyDimensionsResize(targetW, targetH, silent);
+      return true;
+    }
+    return false;
+  }
+
+  [widthInput, heightInput].forEach((inp) => {
+    inp.addEventListener("change", () => applyPendingDimensions(true));
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyPendingDimensions(false);
+      }
+    });
+  });
+
+  scalePct.addEventListener("change", () => applyPendingDimensions(false));
 
   function applyDimensionsResize(targetW, targetH, silent = false) {
     if (!originalImage) return;
+    targetW = clampPx(targetW);
+    targetH = clampPx(targetH);
+    pendingDimEdit = false;
     pushHistory();
     bakeAngleAndFiltersIfNeeded();
     const tmp = document.createElement("canvas");
@@ -497,11 +606,12 @@
     tctx.drawImage(workingCanvas, 0, 0, targetW, targetH);
     workingCanvas.width = targetW;
     workingCanvas.height = targetH;
+    workingCtx.clearRect(0, 0, targetW, targetH);
     workingCtx.drawImage(tmp, 0, 0);
     scalePct.value = 100;
     scalePctVal.textContent = "100%";
-    widthInput.value = targetW;
-    heightInput.value = targetH;
+    widthInput.value = pxToUnitVal(targetW);
+    heightInput.value = pxToUnitVal(targetH);
     renderDisplay();
     if (!silent) showToast(`Resized to ${targetW}×${targetH} px`, "success");
   }
@@ -592,9 +702,10 @@
   }
 
   applyResizeBtn.addEventListener("click", () => {
-    if (!originalImage) return;
-    const targetW = Math.max(1, Math.min(12000, unitValToPx(widthInput.value) || canvas.width));
-    const targetH = Math.max(1, Math.min(12000, unitValToPx(heightInput.value) || canvas.height));
+    if (!originalImage) return showToast("Pehle ek image open karein.", "error");
+    const targetW = clampPx(unitValToPx(widthInput.value) || canvas.width);
+    const targetH = clampPx(unitValToPx(heightInput.value) || canvas.height);
+    pendingDimEdit = false;
     applyDimensionsResize(targetW, targetH, false);
   });
 
@@ -1034,7 +1145,7 @@
   // --- Advanced Studio: Batch Resize & Compress (Min 10KB Guaranteed) ---
   if (batchInput) {
     batchInput.addEventListener("change", async () => {
-      const files = Array.from(batchInput.files || []).filter((f) => f.type.startsWith("image/"));
+      const files = Array.from(batchInput.files || []).filter(isImageFile);
       batchInput.value = "";
       if (!files.length) return;
       const presetVal = quickPresetSel ? quickPresetSel.value : "";
@@ -1044,8 +1155,7 @@
         [pW, pH] = dPart.split("x").map(Number);
         if (!pKb && kPart) pKb = Number(kPart);
       }
-      const enforceMin10 = min10KbCb.checked;
-      const maxBytes = pKb > 0 ? Math.max(enforceMin10 ? 10 : 1, pKb) * 1024 : 0;
+      const enforceMin10 = min10KbCb ? min10KbCb.checked : true;
 
       setBusy(true, `Batch compressing ${files.length} images...`, 0);
       try {
@@ -1059,31 +1169,12 @@
               im.onerror = rej;
               im.src = url;
             });
-            const c = document.createElement("canvas");
-            c.width = pW > 0 ? pW : img.width;
-            c.height = pH > 0 ? pH : img.height;
-            const cx = c.getContext("2d");
-            cx.fillStyle = "#ffffff";
-            cx.fillRect(0, 0, c.width, c.height);
-            cx.imageSmoothingEnabled = true;
-            cx.imageSmoothingQuality = "high";
-            cx.drawImage(img, 0, 0, c.width, c.height);
-
-            let blob = await canvasToBlobAsync(c, "image/jpeg", 0.88);
-            if (maxBytes > 0 && blob && blob.size > maxBytes) {
-              let lo = 0.45, hi = 0.92;
-              for (let step = 0; step < 7; step++) {
-                const mid = (lo + hi) / 2;
-                const b = await canvasToBlobAsync(c, "image/jpeg", mid);
-                if (b && b.size <= maxBytes) { blob = b; lo = mid; }
-                else hi = mid;
-              }
-            }
-            if (enforceMin10 && blob && blob.size < 10240) {
-              blob = await padJpegToMinBytes(blob, 10400);
-            }
-            if (blob) {
-              downloadBlob(blob, `${stripExt(files[i].name)}_resized.jpg`);
+            const targetW = pW > 0 ? pW : img.width;
+            const targetH = pH > 0 ? pH : img.height;
+            const c = resizeCanvasCopy(img, targetW, targetH, "image/jpeg");
+            const res = await compressCanvasToTarget(c, "image/jpeg", pKb, enforceMin10, qualityInput.value, true);
+            if (res && res.blob) {
+              downloadBlob(res.blob, `${stripExt(files[i].name)}_resized.jpg`);
             }
           } finally {
             URL.revokeObjectURL(url);
@@ -1142,6 +1233,7 @@
   if (makeSheetPngBtn) {
     makeSheetPngBtn.addEventListener("click", () => {
       if (!originalImage) return showToast("Open a passport/ID photo first.", "error");
+      applyPendingDimensions(true);
       const { canvas: sheet, label } = buildPhotoSheetCanvas(sheetLayoutSel ? sheetLayoutSel.value : "a4-24");
       sheet.toBlob((blob) => {
         if (!blob) return;
@@ -1155,6 +1247,7 @@
   if (makeSheetPdfBtn) {
     makeSheetPdfBtn.addEventListener("click", () => {
       if (!originalImage || !window.jspdf) return showToast("Open a passport/ID photo first.", "error");
+      applyPendingDimensions(true);
       const { canvas: sheet, label, isA4 } = buildPhotoSheetCanvas(sheetLayoutSel ? sheetLayoutSel.value : "a4-24");
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
@@ -1268,27 +1361,28 @@
   });
 
   async function doDownload() {
-    if (!originalImage) return;
-    const targetKbVal = Number(targetKbInput.value);
-    let mime = formatSelect.value;
-    if (targetKbVal > 0 && mime === "image/png") mime = "image/jpeg";
+    if (!originalImage) return showToast("Pehle ek image open karein.", "error");
+    applyPendingDimensions(true);
+    const res = await buildOptimizedBlob(true);
+    const blob = res && res.blob;
+    if (!blob) return showToast("Export failed.", "error");
+    const mime = res.mime || "image/jpeg";
     const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
     const fname = `${(outNameInput.value || "edited-image").trim()}.${ext}`;
-    const blob = await buildOptimizedBlob(true);
-    if (!blob) return showToast("Export failed.", "error");
     downloadBlob(blob, fname);
-    showToast(`Saved ${fname} (${formatBytes(blob.size)})`, "success");
+    showToast(`Saved ${fname} (${res.width}×${res.height} • ${formatBytes(blob.size)})`, "success");
   }
 
   downloadBtn.addEventListener("click", doDownload);
-  downloadBtn2.addEventListener("click", doDownload);
+  if (downloadBtn2) downloadBtn2.addEventListener("click", doDownload);
   if (quickSaveBtn) {
     quickSaveBtn.addEventListener("click", doDownload);
   }
 
   sendToPdfBtn.addEventListener("click", () => {
     if (!originalImage || !window.DocuApp.imageToPdfQueueHook) return;
-    exportFinalCanvas().toBlob(
+    applyPendingDimensions(true);
+    exportFinalCanvas(formatSelect.value).toBlob(
       (blob) => {
         if (!blob) return;
         const fname = `${(outNameInput.value || "edited-image").trim()}.png`;
