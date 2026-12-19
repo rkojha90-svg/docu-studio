@@ -85,7 +85,8 @@ jobs:
             "word-to-pdf.js",
             "excel-to-pdf.js",
             "pdf-to-excel.js",
-            "pdf-tools.js"
+            "pdf-tools.js",
+            "notes-doc.js"
           ];
           for (const f of jsFiles) {
             copyFirst([path.join("js", f), f], path.join("www/js", f));
@@ -216,6 +217,7 @@ jobs:
           const manifestPath = "android/app/src/main/AndroidManifest.xml";
           let manifest = fs.readFileSync(manifestPath, "utf8");
           const perms = `
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
@@ -238,6 +240,8 @@ jobs:
           import android.provider.MediaStore;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
           import android.widget.Toast;
 
           import androidx.activity.OnBackPressedCallback;
@@ -261,6 +265,12 @@ jobs:
                   }
                   if (getBridge() != null && getBridge().getWebView() != null) {
                       getBridge().getWebView().addJavascriptInterface(new AndroidDownloader(), "AndroidDownloader");
+                      getBridge().getWebView().setWebChromeClient(new com.getcapacitor.BridgeWebChromeClient(getBridge()) {
+                          @Override
+                          public void onPermissionRequest(final PermissionRequest request) {
+                              runOnUiThread(() -> request.grant(request.getResources()));
+                          }
+                      });
                   }
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override

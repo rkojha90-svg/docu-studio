@@ -9,6 +9,7 @@
   const listEl = document.getElementById("i2pList");
   const clearBtn = document.getElementById("i2pClearBtn");
   const convertBtn = document.getElementById("i2pConvertBtn");
+  const toWordBtn = document.getElementById("i2pToWordBtn");
 
   const pageSizeSel = document.getElementById("i2pPageSize");
   const orientSel = document.getElementById("i2pOrientation");
@@ -75,6 +76,7 @@
     listEl.classList.toggle("hidden", !hasItems);
     clearBtn.disabled = !hasItems;
     convertBtn.disabled = !hasItems;
+    if (toWordBtn) toWordBtn.disabled = !hasItems;
 
     if (!hasItems) {
       listEl.innerHTML = "";
@@ -221,4 +223,50 @@
       setBusy(false);
     }
   });
+
+  if (toWordBtn) {
+    toWordBtn.addEventListener("click", async () => {
+      if (!items.length || !window.docx) return;
+      setBusy(true, "Creating Word (.docx) from images...", 0);
+      try {
+        const { Document, Packer, Paragraph, ImageRun, PageBreak } = window.docx;
+        const quality = Number(qualityInput.value) / 100;
+        const children = [];
+        for (let i = 0; i < items.length; i++) {
+          setBusy(true, `Adding image ${i + 1} of ${items.length}...`, Math.round(((i + 1) / items.length) * 100));
+          const rendered = await renderItemToBytes(items[i], quality);
+          const maxW = 580;
+          const maxH = 780;
+          const ratio = Math.min(1, maxW / rendered.width, maxH / rendered.height);
+          children.push(
+            new Paragraph({
+              children: [
+                new ImageRun({
+                  data: rendered.bytes,
+                  transformation: {
+                    width: Math.max(40, Math.round(rendered.width * ratio)),
+                    height: Math.max(40, Math.round(rendered.height * ratio)),
+                  },
+                }),
+              ],
+            })
+          );
+          if (i < items.length - 1) {
+            children.push(new Paragraph({ children: [new PageBreak()] }));
+          }
+        }
+        const doc = new Document({ sections: [{ properties: {}, children }] });
+        const blob = await Packer.toBlob(doc);
+        let fname = (outNameInput.value || "images-combined").trim().replace(/\.pdf$/i, "");
+        if (!fname.toLowerCase().endsWith(".docx")) fname += ".docx";
+        downloadBlob(blob, fname);
+        showToast(`Created Word ${fname} (${formatBytes(blob.size)})`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast(`Image → Word failed: ${err.message}`, "error");
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
 })();

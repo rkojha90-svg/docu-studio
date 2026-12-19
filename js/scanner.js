@@ -22,6 +22,7 @@
 
   // Capture & Stage Elements
   const fileInput = document.getElementById("scFileInput");
+  const nativeCamInput = document.getElementById("scNativeCamInput");
   const dropzone = document.getElementById("scDropzone");
   const startCamBtn = document.getElementById("scStartCamBtn");
   const startCamBtn2 = document.getElementById("scStartCamBtn2");
@@ -54,6 +55,7 @@
   const downloadImgBtn = document.getElementById("scDownloadImgBtn");
   const sendEditorBtn = document.getElementById("scSendEditorBtn");
   const sendPdfWordBtn = document.getElementById("scSendPdfWordBtn");
+  const sendPdfToolsBtn = document.getElementById("scSendPdfToolsBtn");
 
   const filterBtns = Array.from(document.querySelectorAll(".sc-filter-btn"));
   const strengthInput = document.getElementById("scStrength");
@@ -269,6 +271,12 @@
     if (fileInput.files.length) handleFiles(Array.from(fileInput.files));
     fileInput.value = "";
   });
+  if (nativeCamInput) {
+    nativeCamInput.addEventListener("change", () => {
+      if (nativeCamInput.files.length) handleFiles(Array.from(nativeCamInput.files));
+      nativeCamInput.value = "";
+    });
+  }
   wireDropzone(dropzone, handleFiles);
 
   addPageBtn.addEventListener("click", () => fileInput.click());
@@ -307,6 +315,7 @@
       downloadImgBtn,
       sendEditorBtn,
       sendPdfWordBtn,
+      sendPdfToolsBtn,
       runOcrBtn,
     ].forEach((b) => {
       if (b) b.disabled = !on;
@@ -859,6 +868,21 @@
       setBusy(false);
     }
   });
+
+  if (sendPdfToolsBtn) {
+    sendPdfToolsBtn.addEventListener("click", async () => {
+      if (!pages.length || !window.DocuApp.pdfToolsLoadHook) return;
+      setBusy(true, "Opening scanned PDF in PDF Power Toolkit...");
+      try {
+        const pdfBytes = await buildScannedPdfBytes();
+        const file = new File([pdfBytes], "scanned-document.pdf", { type: "application/pdf" });
+        await window.DocuApp.pdfToolsLoadHook(file);
+        switchTab("pdf-tools");
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
 
   // --- 7. OCR (Printed + Handwritten Text -> Select Word or Excel) ---
   ocrTextEl.addEventListener("input", () => {

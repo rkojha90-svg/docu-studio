@@ -6,6 +6,7 @@
     readFileAsArrayBuffer,
     setBusy,
     showToast,
+    downloadBlob,
     stripExt,
     wireDropzone,
   } = window.DocuApp;
@@ -163,7 +164,8 @@
       }
 
       const outName = `${stripExt(currentFileName)}.pdf`;
-      pdf.save(outName);
+      const pdfBlob = pdf.output("blob");
+      downloadBlob(pdfBlob, outName);
       showToast(`Saved ${outName} (${pageIndex} page${pageIndex === 1 ? "" : "s"})`, "success");
     } catch (err) {
       console.error(err);

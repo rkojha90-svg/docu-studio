@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const { showToast, formatBytes, downloadBlob, stripExt, switchTab } = window.DocuApp;
+  const { setBusy, showToast, formatBytes, downloadBlob, stripExt, switchTab } = window.DocuApp;
 
   const fileInput = document.getElementById("ieFileInput");
   const dropzone = document.getElementById("ieDropzone");
@@ -23,11 +23,13 @@
   // Controls
   const widthInput = document.getElementById("ieWidth");
   const heightInput = document.getElementById("ieHeight");
+  const dimUnitSel = document.getElementById("ieDimUnit");
   const lockAspect = document.getElementById("ieLockAspect");
   const scalePct = document.getElementById("ieScalePct");
   const scalePctVal = document.getElementById("ieScalePctVal");
   const applyResizeBtn = document.getElementById("ieApplyResizeBtn");
   const quickSaveBtn = document.getElementById("ieQuickSaveBtn");
+  const batchInput = document.getElementById("ieBatchInput");
   const quickPresetSel = document.getElementById("ieQuickPreset");
   const targetKbInput = document.getElementById("ieTargetKb");
   const min10KbCb = document.getElementById("ieMin10Kb");
@@ -73,7 +75,11 @@
   // Advanced Studio: BG Remover, Passport Print Sheet & Signature Pad
   const bgTolInput = document.getElementById("ieBgTolerance");
   const bgTolVal = document.getElementById("ieBgTolVal");
+  const bgReplaceSel = document.getElementById("ieBgReplaceColor");
   const removeBgBtn = document.getElementById("ieRemoveBgBtn");
+  const sscNameInput = document.getElementById("ieSscName");
+  const sscDateInput = document.getElementById("ieSscDate");
+  const applySscBtn = document.getElementById("ieApplySscBtn");
   const sheetLayoutSel = document.getElementById("ieSheetLayout");
   const makeSheetPngBtn = document.getElementById("ieMakeSheetPngBtn");
   const makeSheetPdfBtn = document.getElementById("ieMakeSheetPdfBtn");
@@ -250,11 +256,36 @@
 
     metaInfo.textContent = `${outW} × ${outH} px`;
     if (document.activeElement !== widthInput && document.activeElement !== heightInput) {
-      widthInput.value = outW;
-      heightInput.value = outH;
+      widthInput.value = pxToUnitVal(outW);
+      heightInput.value = pxToUnitVal(outH);
     }
 
     if (!skipEstimate) scheduleSizeEstimate();
+  }
+
+  function pxToUnitVal(px) {
+    const u = dimUnitSel ? dimUnitSel.value : "px";
+    if (u === "cm") return Math.round((px / 118.1102) * 100) / 100;
+    if (u === "mm") return Math.round((px / 11.81102) * 10) / 10;
+    if (u === "in") return Math.round((px / 300) * 100) / 100;
+    return Math.round(px);
+  }
+
+  function unitValToPx(val) {
+    const n = Number(val) || 0;
+    const u = dimUnitSel ? dimUnitSel.value : "px";
+    if (u === "cm") return Math.round(n * 118.1102);
+    if (u === "mm") return Math.round(n * 11.81102);
+    if (u === "in") return Math.round(n * 300);
+    return Math.round(n);
+  }
+
+  if (dimUnitSel) {
+    dimUnitSel.addEventListener("change", () => {
+      if (!originalImage) return;
+      widthInput.value = pxToUnitVal(canvas.width);
+      heightInput.value = pxToUnitVal(canvas.height);
+    });
   }
 
   function scheduleSizeEstimate() {
@@ -562,8 +593,8 @@
 
   applyResizeBtn.addEventListener("click", () => {
     if (!originalImage) return;
-    const targetW = Math.max(1, Math.min(12000, Number(widthInput.value) || canvas.width));
-    const targetH = Math.max(1, Math.min(12000, Number(heightInput.value) || canvas.height));
+    const targetW = Math.max(1, Math.min(12000, unitValToPx(widthInput.value) || canvas.width));
+    const targetH = Math.max(1, Math.min(12000, unitValToPx(heightInput.value) || canvas.height));
     applyDimensionsResize(targetW, targetH, false);
   });
 
@@ -712,16 +743,19 @@
   let dragStart = null;
   let startBox = null;
 
-  cropBox.addEventListener("mousedown", (e) => {
+  cropBox.addEventListener("pointerdown", (e) => {
     if (!cropActive) return;
     e.preventDefault();
     const handle = e.target.dataset && e.target.dataset.handle;
     dragMode = handle || "move";
     dragStart = { x: e.clientX, y: e.clientY };
     startBox = { ...cropRect };
+    if (cropBox.setPointerCapture) {
+      try { cropBox.setPointerCapture(e.pointerId); } catch {}
+    }
   });
 
-  window.addEventListener("mousemove", (e) => {
+  window.addEventListener("pointermove", (e) => {
     if (!dragMode || !cropActive) return;
     const dx = e.clientX - dragStart.x;
     const dy = e.clientY - dragStart.y;
@@ -758,7 +792,7 @@
     updateCropBoxDom();
   });
 
-  window.addEventListener("mouseup", () => {
+  window.addEventListener("pointerup", () => {
     dragMode = null;
   });
 
@@ -936,12 +970,132 @@
         }
       }
       workingCtx.putImageData(imgData, 0, 0);
-      formatSelect.value = "image/png";
-      qualityGroup.classList.add("hidden");
-      targetKbInput.value = "";
+      const fillCol = bgReplaceSel ? bgReplaceSel.value : "transparent";
+      if (fillCol && fillCol !== "transparent") {
+        const bgC = document.createElement("canvas");
+        bgC.width = workingCanvas.width;
+        bgC.height = workingCanvas.height;
+        const bctx = bgC.getContext("2d");
+        bctx.fillStyle = fillCol;
+        bctx.fillRect(0, 0, bgC.width, bgC.height);
+        bctx.drawImage(workingCanvas, 0, 0);
+        workingCtx.clearRect(0, 0, workingCanvas.width, workingCanvas.height);
+        workingCtx.drawImage(bgC, 0, 0);
+        showToast("Background updated!", "success");
+      } else {
+        formatSelect.value = "image/png";
+        qualityGroup.classList.add("hidden");
+        targetKbInput.value = "";
+        showToast("White/paper background removed! Format set to PNG.", "success");
+      }
       renderDisplay(true);
       scheduleSizeEstimate();
-      showToast("White/paper background removed! Format set to PNG.", "success");
+    });
+  }
+
+  // --- Advanced Studio: SSC / Govt Exam Name & DOP Strip ---
+  if (applySscBtn) {
+    applySscBtn.addEventListener("click", () => {
+      if (!originalImage) return showToast("Open a passport photo first.", "error");
+      const nm = (sscNameInput ? sscNameInput.value : "").trim().toUpperCase();
+      const dt = (sscDateInput ? sscDateInput.value : "").trim();
+      if (!nm && !dt) return showToast("Enter Name or Date of Photo first.", "error");
+      bakeAngleAndFiltersIfNeeded();
+      pushHistory();
+      const w = workingCanvas.width;
+      const h = workingCanvas.height;
+      const stripH = Math.max(38, Math.round(h * (nm && dt ? 0.17 : 0.11)));
+      workingCtx.fillStyle = "#ffffff";
+      workingCtx.fillRect(0, h - stripH, w, stripH);
+      workingCtx.strokeStyle = "#cbd5e1";
+      workingCtx.lineWidth = 1;
+      workingCtx.beginPath();
+      workingCtx.moveTo(0, h - stripH);
+      workingCtx.lineTo(w, h - stripH);
+      workingCtx.stroke();
+
+      workingCtx.fillStyle = "#0f172a";
+      workingCtx.textAlign = "center";
+      workingCtx.textBaseline = "middle";
+      const fontSize = Math.max(11, Math.min(28, Math.round(stripH * (nm && dt ? 0.34 : 0.52))));
+      workingCtx.font = `700 ${fontSize}px Arial, sans-serif`;
+      if (nm && dt) {
+        workingCtx.fillText(nm, w / 2, h - stripH * 0.68, w - 12);
+        workingCtx.fillText(`DOP: ${dt}`, w / 2, h - stripH * 0.28, w - 12);
+      } else {
+        workingCtx.fillText(nm || `DOP: ${dt}`, w / 2, h - stripH / 2, w - 12);
+      }
+      renderDisplay(true);
+      scheduleSizeEstimate();
+      showToast("Added Name & Date strip onto photo!", "success");
+    });
+  }
+
+  // --- Advanced Studio: Batch Resize & Compress (Min 10KB Guaranteed) ---
+  if (batchInput) {
+    batchInput.addEventListener("change", async () => {
+      const files = Array.from(batchInput.files || []).filter((f) => f.type.startsWith("image/"));
+      batchInput.value = "";
+      if (!files.length) return;
+      const presetVal = quickPresetSel ? quickPresetSel.value : "";
+      let pW = 0, pH = 0, pKb = Number(targetKbInput.value) || 0;
+      if (presetVal && presetVal.includes("x")) {
+        const [dPart, kPart] = presetVal.split("|");
+        [pW, pH] = dPart.split("x").map(Number);
+        if (!pKb && kPart) pKb = Number(kPart);
+      }
+      const enforceMin10 = min10KbCb.checked;
+      const maxBytes = pKb > 0 ? Math.max(enforceMin10 ? 10 : 1, pKb) * 1024 : 0;
+
+      setBusy(true, `Batch compressing ${files.length} images...`, 0);
+      try {
+        for (let i = 0; i < files.length; i++) {
+          setBusy(true, `Processing ${i + 1} of ${files.length}: ${files[i].name}`, Math.round(((i + 1) / files.length) * 100));
+          const url = URL.createObjectURL(files[i]);
+          try {
+            const img = await new Promise((res, rej) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = rej;
+              im.src = url;
+            });
+            const c = document.createElement("canvas");
+            c.width = pW > 0 ? pW : img.width;
+            c.height = pH > 0 ? pH : img.height;
+            const cx = c.getContext("2d");
+            cx.fillStyle = "#ffffff";
+            cx.fillRect(0, 0, c.width, c.height);
+            cx.imageSmoothingEnabled = true;
+            cx.imageSmoothingQuality = "high";
+            cx.drawImage(img, 0, 0, c.width, c.height);
+
+            let blob = await canvasToBlobAsync(c, "image/jpeg", 0.88);
+            if (maxBytes > 0 && blob && blob.size > maxBytes) {
+              let lo = 0.45, hi = 0.92;
+              for (let step = 0; step < 7; step++) {
+                const mid = (lo + hi) / 2;
+                const b = await canvasToBlobAsync(c, "image/jpeg", mid);
+                if (b && b.size <= maxBytes) { blob = b; lo = mid; }
+                else hi = mid;
+              }
+            }
+            if (enforceMin10 && blob && blob.size < 10240) {
+              blob = await padJpegToMinBytes(blob, 10400);
+            }
+            if (blob) {
+              downloadBlob(blob, `${stripExt(files[i].name)}_resized.jpg`);
+            }
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+        showToast(`Batch exported ${files.length} image(s)!`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast(`Batch failed: ${err.message}`, "error");
+      } finally {
+        setBusy(false);
+      }
     });
   }
 
@@ -1012,7 +1166,7 @@
       const ph = pdf.internal.pageSize.getHeight();
       pdf.addImage(sheet.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, pw, ph);
       const fname = `${(outNameInput.value || "passport").trim()}_${label}.pdf`;
-      pdf.save(fname);
+      downloadBlob(pdf.output("blob"), fname);
       showToast(`Saved printable PDF ${fname}`, "success");
     });
   }

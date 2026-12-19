@@ -6,6 +6,7 @@
     readFileAsArrayBuffer,
     setBusy,
     showToast,
+    downloadBlob,
     stripExt,
     wireDropzone,
     escapeHtml,
@@ -205,7 +206,8 @@
       }
 
       const outName = `${stripExt(currentFileName)}.pdf`;
-      pdf.save(outName);
+      const pdfBlob = pdf.output("blob");
+      downloadBlob(pdfBlob, outName);
       showToast(`Exported ${outName}`, "success");
     } catch (err) {
       console.error(err);

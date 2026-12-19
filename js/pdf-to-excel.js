@@ -7,6 +7,7 @@
     readFileAsArrayBuffer,
     setBusy,
     showToast,
+    downloadBlob,
     stripExt,
     wireDropzone,
     escapeHtml,
@@ -254,7 +255,13 @@
     try {
       const wb = buildWorkbook();
       const outName = `${stripExt(currentFileName)}.xlsx`;
-      window.XLSX.writeFile(wb, outName);
+      const wbOut = window.XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      downloadBlob(
+        new Blob([wbOut], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+        outName
+      );
       showToast(`Saved ${outName}`, "success");
     } catch (err) {
       console.error(err);

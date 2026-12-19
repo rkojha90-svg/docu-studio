@@ -26,6 +26,7 @@
     "excel-to-pdf": { title: "Excel → PDF", sub: "Convert .xlsx / .csv to PDF" },
     "pdf-to-excel": { title: "PDF → Excel", sub: "Extract PDF tables to .xlsx" },
     "pdf-tools": { title: "PDF Power Toolkit", sub: "Merge • Split • Organize • Watermark • Compress" },
+    "notes-doc": { title: "Quick Doc & Invoice", sub: "Write Notes, Letter or Bill → PDF & Word" },
   };
 
   const backBtn = document.getElementById("appBackBtn");
@@ -39,7 +40,7 @@
   const statusClock = document.getElementById("statusClock");
   let currentTab = "home";
 
-  const DOC_GROUP = new Set(["pdf-tools", "image-to-pdf", "pdf-to-word", "word-to-pdf"]);
+  const DOC_GROUP = new Set(["pdf-tools", "notes-doc", "image-to-pdf", "pdf-to-word", "word-to-pdf"]);
   const SHEET_GROUP = new Set(["excel-to-pdf", "pdf-to-excel"]);
   const CONVERTER_TABS = new Set([...DOC_GROUP, ...SHEET_GROUP]);
 
@@ -96,7 +97,7 @@
       if (match) visible++;
     });
     if (toolsCountBadge) {
-      toolsCountBadge.textContent = q ? `${visible} Match${visible === 1 ? "" : "es"}` : "8 Pro Tools";
+      toolsCountBadge.textContent = q ? `${visible} Match${visible === 1 ? "" : "es"}` : "9 Pro Tools";
     }
   }
 
@@ -147,14 +148,18 @@
     backBtn.addEventListener("click", () => switchTab("home"));
   }
 
-  // Android Phone Frame Toggle
+  // Android Phone Frame Toggle (hidden automatically inside native Android APK)
   const phoneModeBtn = document.getElementById("phoneModeBtn");
   if (phoneModeBtn) {
-    phoneModeBtn.addEventListener("click", () => {
-      const active = document.body.classList.toggle("phone-mode");
-      phoneModeBtn.classList.toggle("active", active);
-      phoneModeBtn.textContent = active ? "🖥️ Full View" : "📱 Phone View";
-    });
+    if (window.AndroidDownloader) {
+      phoneModeBtn.classList.add("hidden");
+    } else {
+      phoneModeBtn.addEventListener("click", () => {
+        const active = document.body.classList.toggle("phone-mode");
+        phoneModeBtn.classList.toggle("active", active);
+        phoneModeBtn.textContent = active ? "🖥️ Full View" : "📱 Phone View";
+      });
+    }
   }
 
   // Theme Toggle
@@ -178,17 +183,28 @@
     });
   }
 
-  // Busy Overlay & Toast Helpers
+  // Busy Overlay (with Progress Bar) & Toast Helpers
   const busyOverlay = document.getElementById("busyOverlay");
   const busyText = document.getElementById("busyText");
+  const busyProgressWrap = document.getElementById("busyProgressWrap");
+  const busyProgressFill = document.getElementById("busyProgressFill");
 
-  function setBusy(isBusy, message = "Processing...") {
+  function setBusy(isBusy, message = "Processing...", progressPct = null) {
     if (!busyOverlay) return;
     if (isBusy) {
       busyText.textContent = message;
+      if (busyProgressWrap && busyProgressFill) {
+        if (typeof progressPct === "number" && !Number.isNaN(progressPct)) {
+          busyProgressWrap.classList.remove("hidden");
+          busyProgressFill.style.width = `${Math.max(4, Math.min(100, progressPct))}%`;
+        } else {
+          busyProgressWrap.classList.add("hidden");
+        }
+      }
       busyOverlay.classList.remove("hidden");
     } else {
       busyOverlay.classList.add("hidden");
+      if (busyProgressWrap) busyProgressWrap.classList.add("hidden");
     }
   }
 

@@ -1613,6 +1613,67 @@ body.phone-mode .hero-banner {
   cursor: not-allowed;
 }
 
+/* Busy Progress Bar & Mobile UX Polish */
+.busy-progress-wrap {
+  width: 220px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.busy-progress-fill {
+  height: 100%;
+  width: 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  transition: width 0.2s ease;
+}
+
+.crop-box, #ieCanvas {
+  touch-action: none;
+}
+
+@media (max-width: 640px) {
+  #phoneModeBtn {
+    display: none;
+  }
+  .main-content {
+    padding: 12px 12px 110px;
+  }
+  .android-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .tile-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+  .m3-fab {
+    right: 14px;
+    bottom: 74px;
+    padding: 11px 16px;
+    border-radius: 16px;
+  }
+  .panel-header .header-actions {
+    width: 100%;
+  }
+  .panel-header .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+body.phone-mode .main-content {
+  padding-bottom: 110px;
+}
+
+body.phone-mode .m3-fab {
+  right: 14px;
+  bottom: 74px;
+  padding: 11px 16px;
+}
+
 /* Print support */
 @media print {
   body * { visibility: hidden !important; }

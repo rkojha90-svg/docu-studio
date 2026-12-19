@@ -45,6 +45,7 @@
 
   const exportBtn = document.getElementById("ptExportBtn");
   const splitEachBtn = document.getElementById("ptSplitEachBtn");
+  const exportImgsBtn = document.getElementById("ptExportImgsBtn");
 
   let mergeQueue = []; // [{ id, name, size, pages, bytes }]
   let mergeUid = 1;
@@ -214,6 +215,7 @@
       stageWrap.classList.remove("hidden");
       exportBtn.disabled = false;
       splitEachBtn.disabled = false;
+      if (exportImgsBtn) exportImgsBtn.disabled = false;
       renderPageGrid();
       showToast(`Loaded ${file.name} (${pdf.numPages} pages)`, "success");
     } catch (err) {
@@ -467,6 +469,48 @@
       setBusy(false);
     }
   });
+
+  if (exportImgsBtn) {
+    exportImgsBtn.addEventListener("click", async () => {
+      const activePages = pageItems.filter((p) => p.keep);
+      if (!singleBytes || !activePages.length) return;
+      const limit = Math.min(activePages.length, 15);
+      if (activePages.length > 15) {
+        showToast("Exporting first 15 selected pages as JPG images...", "info");
+      }
+      setBusy(true, "Converting PDF pages to JPG images...", 0);
+      try {
+        const pdf = await getPdfDocument(singleBytes.slice());
+        for (let i = 0; i < limit; i++) {
+          const item = activePages[i];
+          setBusy(
+            true,
+            `Rendering JPG ${i + 1} of ${limit}...`,
+            Math.round(((i + 1) / limit) * 100)
+          );
+          const page = await pdf.getPage(item.pageNum);
+          const vp = page.getViewport({ scale: 2.0, rotation: (page.rotate + item.rot) % 360 });
+          const c = document.createElement("canvas");
+          c.width = Math.round(vp.width);
+          c.height = Math.round(vp.height);
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.92));
+          downloadBlob(blob, `${stripExt(singleName)}_page_${item.pageNum}.jpg`);
+        }
+        showToast(`Saved ${limit} JPG image(s) from PDF`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast(`PDF → JPG failed: ${err.message}`, "error");
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
+
+  window.DocuApp.pdfToolsLoadHook = (file) => loadSinglePdf([file]);
 
   renderMergeQueue();
 })();
