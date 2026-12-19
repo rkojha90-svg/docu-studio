@@ -150,6 +150,8 @@
 
   // Android Phone Frame Toggle (hidden automatically inside native Android APK)
   const phoneModeBtn = document.getElementById("phoneModeBtn");
+  const PHONE_SVG = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg>`;
+  const DESK_SVG = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>`;
   if (phoneModeBtn) {
     if (window.AndroidDownloader) {
       phoneModeBtn.classList.add("hidden");
@@ -157,20 +159,24 @@
       phoneModeBtn.addEventListener("click", () => {
         const active = document.body.classList.toggle("phone-mode");
         phoneModeBtn.classList.toggle("active", active);
-        phoneModeBtn.textContent = active ? "🖥️ Full View" : "📱 Phone View";
+        phoneModeBtn.innerHTML = active
+          ? `${DESK_SVG}<span>Full View</span>`
+          : `${PHONE_SVG}<span>Phone View</span>`;
       });
     }
   }
 
   // Theme Toggle
   const themeBtn = document.getElementById("themeToggleBtn");
+  const SUN_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+  const MOON_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
   const savedTheme = localStorage.getItem("docustudio_theme") || "dark";
   document.documentElement.setAttribute("data-theme", savedTheme);
   updateThemeBtn(savedTheme);
 
   function updateThemeBtn(theme) {
     if (!themeBtn) return;
-    themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+    themeBtn.innerHTML = theme === "dark" ? SUN_SVG : MOON_SVG;
   }
 
   if (themeBtn) {
