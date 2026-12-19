@@ -265,10 +265,47 @@ body.phone-mode .hero-banner {
 }
 
 /* Main Content */
+.cat-filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.cat-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.cat-pill.active {
+  background: linear-gradient(145deg, #6366f1, #06b6d4);
+  border-color: rgba(103, 232, 249, 0.45);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
+}
+
+.panel-header.compact-bar {
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+
 .main-content {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 18px 86px;
+  padding: 16px 18px 28px;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
 }
@@ -1724,7 +1761,7 @@ input[type="checkbox"] {
     display: none;
   }
   .main-content {
-    padding: 12px 12px 110px;
+    padding: 12px 12px 24px;
   }
   .android-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1755,13 +1792,7 @@ input[type="checkbox"] {
 }
 
 body.phone-mode .main-content {
-  padding-bottom: 110px;
-}
-
-body.phone-mode .m3-fab {
-  right: 14px;
-  bottom: 74px;
-  padding: 11px 16px;
+  padding-bottom: 24px;
 }
 
 /* Print support */

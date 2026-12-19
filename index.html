@@ -72,132 +72,164 @@
               <img src="assets/icon.svg" alt="DocuStudio Pro" class="hero-emblem" />
             </div>
             <div>
-              <span class="hero-pill">● Offline Ready • Android Material 3</span>
+              <span class="hero-pill">● Offline Studio • Fast &amp; Secure</span>
               <h1>DocuStudio Pro</h1>
-              <p>Scan documents, read handwriting to Word/Excel, resize 10KB+ photos &amp; convert PDFs cleanly.</p>
+              <p>Scan, OCR handwriting, resize 10KB+ photos &amp; convert PDF, Word &amp; Excel.</p>
             </div>
           </div>
-          <div class="hero-actions">
-            <button class="btn btn-primary" type="button" data-tab-jump="scanner">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h2"/><path d="M16 3h2a2 2 0 0 1 2 2v2"/><path d="M20 17v2a2 2 0 0 1-2 2h-2"/><path d="M8 21H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
-              <span>Quick Scan</span>
-            </button>
-            <button class="btn btn-secondary" type="button" data-tab-jump="image-editor">
-              <span>Passport / 10KB</span>
-            </button>
-          </div>
+          <button class="btn btn-primary" type="button" data-tab-jump="scanner">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h2"/><path d="M16 3h2a2 2 0 0 1 2 2v2"/><path d="M20 17v2a2 2 0 0 1-2 2h-2"/><path d="M8 21H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+            <span>Start Scan</span>
+          </button>
         </div>
 
-        <div class="quick-strip">
-          <button class="wf-chip wf-btn" type="button" data-tab-jump="image-editor"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/></svg><span>Passport 40KB</span></button>
-          <button class="wf-chip wf-btn" type="button" data-tab-jump="pdf-tools"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#818cf8" stroke-width="2.2"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M9 13h6"/><path d="M12 10v6"/></svg><span>Merge / Split / Compress</span></button>
-          <button class="wf-chip wf-btn" type="button" data-tab-jump="scanner"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg><span>Handwriting → Word/Excel</span></button>
-          <button class="wf-chip wf-btn" type="button" data-tab-jump="image-to-pdf"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fbbf24" stroke-width="2.2"><rect x="3" y="4" width="13" height="13" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg><span>Photos → PDF</span></button>
-          <button class="wf-chip wf-btn" type="button" data-tab-jump="pdf-to-excel"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fb7185" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15v-3M12 15V9M17 15v-5"/></svg><span>PDF Table → Excel</span></button>
+        <div class="cat-filter-bar" id="homeCategoryBar" role="tablist" aria-label="Tool Categories">
+          <button class="cat-pill active" type="button" data-cat="all">All Tools (9)</button>
+          <button class="cat-pill" type="button" data-cat="scan">Scan &amp; Photo</button>
+          <button class="cat-pill" type="button" data-cat="pdf">PDF Studio</button>
+          <button class="cat-pill" type="button" data-cat="office">Word &amp; Excel</button>
         </div>
 
         <div class="section-row">
-          <h2 class="section-label">All Tools</h2>
+          <h2 class="section-label">Workspace</h2>
           <span class="section-count" id="toolsCountBadge">9 Pro Tools</span>
         </div>
         <div class="android-grid" id="homeToolsGrid">
-          <button class="tile-card tile-teal" type="button" data-tab-jump="scanner" data-keywords="ocr handwriting camera scan wia notes">
+          <button class="tile-card tile-teal" type="button" data-cat="scan" data-tab-jump="scanner" data-keywords="ocr handwriting camera scan wia notes">
             <div class="tile-top">
               <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" fill-opacity="0.16"/><path d="M6 12h12"/></svg>
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="6" y="4" width="16" height="20" rx="3" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+                  <path d="M10 10h8M10 14h6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                  <rect x="3" y="15.5" width="22" height="3" rx="1.5" fill="#67E8F9"/>
+                  <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 4h2.5A1.5 1.5 0 0 1 24 5.5V8M24 20v2.5A1.5 1.5 0 0 1 22.5 24H20M8 24H5.5A1.5 1.5 0 0 1 4 22.5V20" stroke="#A5F3FC" stroke-width="2" stroke-linecap="round"/>
+                </svg>
               </div>
               <span class="tile-badge">OCR + WIA</span>
             </div>
             <div class="tile-title">Document Scanner</div>
-            <div class="tile-desc">Camera, WIA, 4-Corner Straighten &amp; Handwriting OCR</div>
+            <div class="tile-desc">Camera, Auto-Edge &amp; Handwriting OCR</div>
           </button>
 
-          <button class="tile-card tile-indigo" type="button" data-tab-jump="image-editor" data-keywords="passport pan aadhaar signature 10kb compress crop rotate filter">
+          <button class="tile-card tile-indigo" type="button" data-cat="scan" data-tab-jump="image-editor" data-keywords="passport pan aadhaar signature 10kb compress crop rotate filter ssc sheet">
             <div class="tile-top">
               <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.16"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-6 6-2-2-5 5"/></svg>
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="3.5" y="5" width="21" height="18" rx="4" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="1.8"/>
+                  <circle cx="10.5" cy="11.5" r="2.4" fill="#FDE047"/>
+                  <path d="M5.5 20.5 11.5 14.5l4.2 4.2 3.3-3.2 4.5 5H5.5Z" fill="#A5B4FC"/>
+                  <circle cx="21" cy="8.5" r="3" fill="#22D3EE"/>
+                </svg>
               </div>
               <span class="tile-badge">Min 10KB</span>
             </div>
             <div class="tile-title">Image Resize &amp; Edit</div>
-            <div class="tile-desc">Passport, PAN, 10KB+ Compress, Crop, Filters &amp; Draw</div>
+            <div class="tile-desc">Passport 10KB+, Sheet, Sign &amp; BG</div>
           </button>
 
-          <button class="tile-card tile-amber" type="button" data-tab-jump="image-to-pdf" data-keywords="photo jpg png merge batch pdf">
+          <button class="tile-card tile-cyan" type="button" data-cat="pdf" data-tab-jump="pdf-tools" data-keywords="merge split compress watermark page numbers rotate delete pages organize pdf toolkit jpg">
             <div class="tile-top">
               <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="13" rx="2" fill="currentColor" fill-opacity="0.16"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/><path d="m7 13 3-3 4 4"/></svg>
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="4" y="6" width="14" height="17" rx="3" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+                  <rect x="10" y="4" width="14" height="17" rx="3" fill="#67E8F9" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.8"/>
+                  <path d="M14 12.5h6M17 9.5v6" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
               </div>
-              <span class="tile-badge">Batch PDF</span>
-            </div>
-            <div class="tile-title">Image → PDF</div>
-            <div class="tile-desc">Combine multiple photos into A4 / Letter PDF</div>
-          </button>
-
-          <button class="tile-card tile-blue" type="button" data-tab-jump="pdf-to-word" data-keywords="docx document editable text extract">
-            <div class="tile-top">
-              <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.16"/><path d="M14 3v5h5"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
-              </div>
-              <span class="tile-badge">.DOCX</span>
-            </div>
-            <div class="tile-title">PDF → Word</div>
-            <div class="tile-desc">Smart editable text, tables &amp; visual pages to .docx</div>
-          </button>
-
-          <button class="tile-card tile-purple" type="button" data-tab-jump="word-to-pdf" data-keywords="docx print vector document">
-            <div class="tile-top">
-              <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.16"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/></svg>
-              </div>
-              <span class="tile-badge">Vector PDF</span>
-            </div>
-            <div class="tile-title">Word → PDF</div>
-            <div class="tile-desc">Convert .docx with tables &amp; images to PDF</div>
-          </button>
-
-          <button class="tile-card tile-green" type="button" data-tab-jump="excel-to-pdf" data-keywords="xlsx xls csv spreadsheet table">
-            <div class="tile-top">
-              <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="currentColor" fill-opacity="0.16"/><path d="M3 10h18"/><path d="M9 4v16"/><path d="M15 10v10"/></svg>
-              </div>
-              <span class="tile-badge">Multi-Sheet</span>
-            </div>
-            <div class="tile-title">Excel → PDF</div>
-            <div class="tile-desc">Convert .xlsx / .csv sheets into crisp PDF tables</div>
-          </button>
-
-          <button class="tile-card tile-cyan" type="button" data-tab-jump="pdf-tools" data-keywords="merge split compress watermark page numbers rotate delete pages organize pdf toolkit">
-            <div class="tile-top">
-              <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" fill="currentColor" fill-opacity="0.16"/><path d="M14 2v5h5"/><path d="M9 13h6"/><path d="M12 10v6"/></svg>
-              </div>
-              <span class="tile-badge">Merge • Compress</span>
+              <span class="tile-badge">Merge • Zip</span>
             </div>
             <div class="tile-title">PDF Power Toolkit</div>
-            <div class="tile-desc">Merge, Split, Delete/Rotate Pages, Watermark &amp; Compress</div>
+            <div class="tile-desc">Merge, Split, Compress &amp; Pages → JPG</div>
           </button>
 
-          <button class="tile-card tile-rose" type="button" data-tab-jump="pdf-to-excel" data-keywords="xlsx csv table extract sheet">
+          <button class="tile-card tile-amber" type="button" data-cat="pdf" data-tab-jump="image-to-pdf" data-keywords="photo jpg png merge batch pdf word">
             <div class="tile-top">
               <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="currentColor" fill-opacity="0.16"/><path d="M7 15v-3"/><path d="M12 15V9"/><path d="M17 15v-5"/></svg>
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="4" y="4" width="14" height="15" rx="3" fill="#ffffff" fill-opacity="0.25" stroke="#ffffff" stroke-width="1.8"/>
+                  <path d="M11 23h10a2.5 2.5 0 0 0 2.5-2.5V9.5" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
+                  <path d="m7 14 3.5-3.5 3.5 3.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
               </div>
-              <span class="tile-badge">.XLSX / .CSV</span>
+              <span class="tile-badge">PDF / DOCX</span>
             </div>
-            <div class="tile-title">PDF → Excel</div>
-            <div class="tile-desc">Extract PDF tables to .xlsx &amp; .csv with live preview</div>
+            <div class="tile-title">Image → PDF</div>
+            <div class="tile-desc">Photos to multi-page PDF or Word</div>
           </button>
 
-          <button class="tile-card tile-teal" type="button" data-tab-jump="notes-doc" data-keywords="write notes letter application invoice bill resume create pdf word">
+          <button class="tile-card tile-teal" type="button" data-cat="pdf" data-tab-jump="notes-doc" data-keywords="write notes letter application invoice bill resume create pdf word">
             <div class="tile-top">
               <div class="tile-icon">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" fill="currentColor" fill-opacity="0.16"/></svg>
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="5" y="4" width="15" height="20" rx="3" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="1.8"/>
+                  <path d="M9 10h7M9 14h5" stroke="#A7F3D0" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="m14.5 21.5 7.5-7.5 2.5 2.5-7.5 7.5-3.2.7.7-3.2Z" fill="#67E8F9" stroke="#ffffff" stroke-width="1.3"/>
+                </svg>
               </div>
               <span class="tile-badge">Letter • Bill</span>
             </div>
             <div class="tile-title">Quick Doc &amp; Invoice</div>
-            <div class="tile-desc">Create Notes, Application Letter or Bill → PDF &amp; Word</div>
+            <div class="tile-desc">Write Notes, Letter or Bill → PDF/Word</div>
+          </button>
+
+          <button class="tile-card tile-blue" type="button" data-cat="office" data-tab-jump="pdf-to-word" data-keywords="docx document editable text extract ocr">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <path d="M7 4h9l5 5v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+                  <path d="M16 4v5h5" stroke="#BAE6FD" stroke-width="1.8"/>
+                  <path d="M8.5 13.5 10.5 20l2.2-5 2.2 5 2.1-6.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="tile-badge">.DOCX</span>
+            </div>
+            <div class="tile-title">PDF → Word</div>
+            <div class="tile-desc">Smart Text, Tables &amp; OCR to .docx</div>
+          </button>
+
+          <button class="tile-card tile-purple" type="button" data-cat="office" data-tab-jump="word-to-pdf" data-keywords="docx print vector document">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <path d="M7 4h9l5 5v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+                  <rect x="8.5" y="13" width="11" height="7" rx="2" fill="#E9D5FF" fill-opacity="0.35"/>
+                  <path d="m10.5 16.5 2 2 4.5-4.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="tile-badge">Vector PDF</span>
+            </div>
+            <div class="tile-title">Word → PDF</div>
+            <div class="tile-desc">Convert .docx with images &amp; tables</div>
+          </button>
+
+          <button class="tile-card tile-green" type="button" data-cat="office" data-tab-jump="excel-to-pdf" data-keywords="xlsx xls csv spreadsheet table">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="4" y="5" width="20" height="18" rx="3" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+                  <path d="M4 11h20M11 5v18M17.5 11v12" stroke="#A7F3D0" stroke-width="1.7"/>
+                </svg>
+              </div>
+              <span class="tile-badge">Multi-Sheet</span>
+            </div>
+            <div class="tile-title">Excel → PDF</div>
+            <div class="tile-desc">Spreadsheets (.xlsx / .csv) to PDF</div>
+          </button>
+
+          <button class="tile-card tile-rose" type="button" data-cat="office" data-tab-jump="pdf-to-excel" data-keywords="xlsx csv table extract sheet">
+            <div class="tile-top">
+              <div class="tile-icon">
+                <svg viewBox="0 0 28 28" width="28" height="28" fill="none">
+                  <rect x="4" y="5" width="20" height="18" rx="3" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+                  <rect x="8" y="14" width="3" height="6" rx="1" fill="#FECDD3"/>
+                  <rect x="12.5" y="10" width="3" height="10" rx="1" fill="#ffffff"/>
+                  <rect x="17" y="12" width="3" height="8" rx="1" fill="#FDE68A"/>
+                </svg>
+              </div>
+              <span class="tile-badge">.XLSX / .CSV</span>
+            </div>
+            <div class="tile-title">PDF → Excel</div>
+            <div class="tile-desc">Extract PDF tables to .xlsx &amp; .csv</div>
           </button>
         </div>
 
@@ -209,25 +241,11 @@
           </div>
           <div id="recentHistoryList" class="recent-list"></div>
         </div>
-
-        <div class="card workflow-card">
-          <h3 class="card-title" style="display:flex; align-items:center; gap:7px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2.2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>Quick 1-Tap Pro Workflows</h3>
-          <div class="workflow-chips">
-            <button class="wf-chip wf-btn" type="button" data-workflow="scan-pdf"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#2dd4bf" stroke-width="2.2"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M7 12h10"/></svg><span>Scan Bill → Magic Color → PDF</span></button>
-            <button class="wf-chip wf-btn" type="button" data-workflow="id-pdf"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#818cf8" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/></svg><span>Resize ID (10KB+) → Image → PDF</span></button>
-            <button class="wf-chip wf-btn" type="button" data-workflow="handwriting"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Handwritten Notes → Word / Excel</span></button>
-            <button class="wf-chip wf-btn" type="button" data-workflow="pdf-sheet"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fb7185" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15v-3M12 15V9M17 15v-5"/></svg><span>PDF Table → Extract → Excel</span></button>
-          </div>
-        </div>
       </section>
 
       <!-- 1. DOCUMENT SCANNER -->
       <section id="tab-scanner" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>Document Scanner</h1>
-            <p>Scan via Windows Physical Scanner, Webcam, or Photo — straighten 4 corners, enhance &amp; save multi-page PDF.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <button id="scStartCamBtn" class="btn btn-secondary" type="button">📸 Live Cam</button>
             <label class="btn btn-secondary" for="scNativeCamInput">📱 Phone Camera</label>
@@ -387,11 +405,7 @@
 
       <!-- 2. IMAGE RESIZE & EDIT -->
       <section id="tab-image-editor" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>Image Resize &amp; Editor</h1>
-            <p>Resize, crop, rotate, apply filters, add text/watermark, draw, and export in PNG, JPG, or WEBP.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="ieFileInput">📁 Open Image</label>
             <input id="ieFileInput" type="file" accept="image/*" hidden />
@@ -759,11 +773,7 @@
 
       <!-- 3. IMAGE TO PDF -->
       <section id="tab-image-to-pdf" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>Image → PDF Converter</h1>
-            <p>Combine one or multiple images (JPG, PNG, WEBP, BMP) into a single high-quality PDF.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="i2pFileInput">+ Add Images</label>
             <input id="i2pFileInput" type="file" accept="image/*" multiple hidden />
@@ -830,11 +840,7 @@
 
       <!-- 4. PDF TO WORD -->
       <section id="tab-pdf-to-word" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>PDF → Word (.docx)</h1>
-            <p>Extract text, headings, paragraphs &amp; tables into an editable Word file, or preserve exact page visuals.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="p2wFileInput">📁 Choose PDF</label>
             <input id="p2wFileInput" type="file" accept="application/pdf,.pdf" hidden />
@@ -915,11 +921,7 @@
 
       <!-- 5. WORD TO PDF -->
       <section id="tab-word-to-pdf" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>Word (.docx) → PDF</h1>
-            <p>Convert Word documents (.docx) with headings, tables, lists, and embedded images to PDF.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="w2pFileInput">📁 Choose .docx</label>
             <input id="w2pFileInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
@@ -983,11 +985,7 @@
 
       <!-- 6. EXCEL TO PDF -->
       <section id="tab-excel-to-pdf" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>Excel → PDF Converter</h1>
-            <p>Convert Excel spreadsheets (.xlsx, .xls, .csv) into crisp, paginated vector PDF tables.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="e2pFileInput">📁 Choose Excel / CSV</label>
             <input id="e2pFileInput" type="file" accept=".xlsx,.xls,.csv,.ods" hidden />
@@ -1066,11 +1064,7 @@
 
       <!-- 7. PDF TO EXCEL -->
       <section id="tab-pdf-to-excel" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>PDF → Excel (.xlsx)</h1>
-            <p>Extract rows and columns from PDF documents into structured Excel spreadsheets.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="p2eFileInput">📁 Choose PDF</label>
             <input id="p2eFileInput" type="file" accept="application/pdf,.pdf" hidden />
@@ -1131,11 +1125,7 @@
 
       <!-- 8. PDF POWER TOOLKIT -->
       <section id="tab-pdf-tools" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>PDF Power Toolkit</h1>
-            <p>Merge multiple PDFs, visually delete/rotate/reorder pages, split, add watermarks &amp; page numbers, or compress PDF size.</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <label class="btn btn-secondary" for="ptSingleInput">📂 Open PDF to Edit</label>
             <input id="ptSingleInput" type="file" accept="application/pdf,.pdf" hidden />
@@ -1242,11 +1232,7 @@
 
       <!-- 9. QUICK DOC, LETTER & INVOICE MAKER -->
       <section id="tab-notes-doc" class="tab-panel">
-        <header class="panel-header">
-          <div>
-            <h1>Quick Doc, Letter &amp; Invoice Maker</h1>
-            <p>Write notes, formal applications, or pipe-delimited bills (`Item | Qty | Price`) and export directly to PDF or Word (.docx).</p>
-          </div>
+        <header class="panel-header compact-bar">
           <div class="header-actions">
             <button id="ndSaveWordBtn" class="btn btn-secondary" type="button">📝 Save Word (.docx)</button>
             <button id="ndSavePdfBtn" class="btn btn-primary" type="button">📄 Save PDF</button>
@@ -1298,12 +1284,6 @@ Document Scan PDF | 5 | 50</textarea>
         </div>
       </section>
     </main>
-
-    <!-- Material 3 Floating Action Button (Home) -->
-    <button id="homeScanFab" class="m3-fab" type="button" data-tab-jump="scanner" title="Scan Document">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h2"/><path d="M16 3h2a2 2 0 0 1 2 2v2"/><path d="M20 17v2a2 2 0 0 1-2 2h-2"/><path d="M8 21H6a2 2 0 0 1-2-2v-2"/><path d="M6 12h12"/></svg>
-      <span>Scan</span>
-    </button>
 
     <!-- Android Material 3 Bottom Navigation Bar (5 clean destinations) -->
     <nav class="bottom-nav" role="tablist" aria-label="App Navigation">

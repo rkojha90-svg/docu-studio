@@ -33,12 +33,13 @@
   const topTitle = document.getElementById("topBarTitle");
   const topSub = document.getElementById("topBarSub");
   const segBar = document.getElementById("converterSegBar");
-  const homeScanFab = document.getElementById("homeScanFab");
   const homeSearchInput = document.getElementById("homeSearchInput");
   const homeSearchClear = document.getElementById("homeSearchClear");
+  const homeCatBar = document.getElementById("homeCategoryBar");
   const toolsCountBadge = document.getElementById("toolsCountBadge");
   const statusClock = document.getElementById("statusClock");
   let currentTab = "home";
+  let activeCat = "all";
 
   const DOC_GROUP = new Set(["pdf-tools", "notes-doc", "image-to-pdf", "pdf-to-word", "word-to-pdf"]);
   const SHEET_GROUP = new Set(["excel-to-pdf", "pdf-to-excel"]);
@@ -74,9 +75,6 @@
         p.classList.toggle("active", p.dataset.tabJump === tabId);
       });
     }
-    if (homeScanFab) {
-      homeScanFab.classList.toggle("hidden", tabId !== "home");
-    }
     const meta = TAB_META[tabId] || TAB_META.home;
     if (topTitle) topTitle.textContent = meta.title;
     if (topSub) topSub.textContent = meta.sub;
@@ -86,19 +84,29 @@
   }
 
   function applyHomeFilter() {
-    if (!homeSearchInput) return;
-    const q = homeSearchInput.value.trim().toLowerCase();
+    const q = homeSearchInput ? homeSearchInput.value.trim().toLowerCase() : "";
     if (homeSearchClear) homeSearchClear.classList.toggle("hidden", !q);
     let visible = 0;
     document.querySelectorAll("#homeToolsGrid .tile-card").forEach((card) => {
       const hay = `${card.textContent} ${card.dataset.keywords || ""}`.toLowerCase();
-      const match = !q || hay.includes(q);
+      const catOk = activeCat === "all" || card.dataset.cat === activeCat;
+      const match = catOk && (!q || hay.includes(q));
       card.classList.toggle("hidden", !match);
       if (match) visible++;
     });
     if (toolsCountBadge) {
-      toolsCountBadge.textContent = q ? `${visible} Match${visible === 1 ? "" : "es"}` : "9 Pro Tools";
+      toolsCountBadge.textContent = q || activeCat !== "all" ? `${visible} Tool${visible === 1 ? "" : "s"}` : "9 Pro Tools";
     }
+  }
+
+  if (homeCatBar) {
+    homeCatBar.querySelectorAll(".cat-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        activeCat = pill.dataset.cat || "all";
+        homeCatBar.querySelectorAll(".cat-pill").forEach((p) => p.classList.toggle("active", p === pill));
+        applyHomeFilter();
+      });
+    });
   }
 
   if (homeSearchInput) {
