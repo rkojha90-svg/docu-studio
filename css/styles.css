@@ -106,7 +106,18 @@ body.phone-mode .two-col-grid {
 }
 
 body.phone-mode .android-grid {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.phone-mode .tile-card {
+  min-width: 0;
+  padding: 13px;
+}
+
+body.phone-mode .tile-badge {
+  font-size: 9.5px;
+  padding: 2px 7px;
 }
 
 body.phone-mode .hero-banner {
@@ -1716,12 +1727,17 @@ input[type="checkbox"] {
     padding: 12px 12px 110px;
   }
   .android-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .tile-card {
-    padding: 14px;
+    min-width: 0;
+    padding: 13px;
     border-radius: 18px;
+  }
+  .tile-badge {
+    font-size: 9.5px;
+    padding: 2px 7px;
   }
   .m3-fab {
     right: 14px;
