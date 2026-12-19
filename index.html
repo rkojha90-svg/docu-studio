@@ -768,6 +768,7 @@
 
         <div class="two-col-grid">
           <div class="card">
+            <div class="step-pill">Step 1 • Select Images</div>
             <div id="i2pDropzone" class="dropzone">
               <div class="dropzone-inner">
                 <div class="dz-icon">🖼️➡️📄</div>
@@ -780,6 +781,7 @@
           </div>
 
           <div class="card">
+            <div class="step-pill">Step 2 • Page Setup</div>
             <h3 class="card-title">PDF Page Settings</h3>
             <div class="field">
               <label for="i2pPageSize">Page Size</label>
@@ -835,45 +837,70 @@
 
         <div class="two-col-grid">
           <div class="card">
+            <div class="step-pill">Step 1 • Select PDF</div>
             <div id="p2wDropzone" class="dropzone">
               <div class="dropzone-inner">
                 <div class="dz-icon">📄➡️📝</div>
                 <h3>Drop a PDF file here</h3>
-                <p>Converts multi-page PDFs into standard .docx documents</p>
+                <p>Converts text PDFs &amp; scanned PDFs into clean .docx Word files</p>
                 <label class="btn btn-primary" for="p2wFileInput">Select PDF</label>
               </div>
             </div>
             <div id="p2wPreviewWrap" class="hidden">
-              <div class="preview-bar">
+              <div class="preview-bar" style="flex-wrap:wrap; gap:8px;">
                 <strong id="p2wFileInfo">document.pdf</strong>
-                <span id="p2wPageCount" class="badge">0 pages</span>
+                <div class="inline-controls">
+                  <span id="p2wQualityBadge" class="badge">Ready</span>
+                  <span id="p2wPageCount" class="badge">0 pages</span>
+                </div>
               </div>
               <div id="p2wPreviewContent" class="doc-extract-preview"></div>
             </div>
           </div>
 
           <div class="card">
-            <h3 class="card-title">Conversion Mode</h3>
+            <div class="step-pill">Step 2 • Conversion Mode</div>
+            <h3 class="card-title">Word (.docx) Settings</h3>
             <div class="field">
-              <label for="p2wMode">Output Structure</label>
+              <label for="p2wMode">Output Mode</label>
               <select id="p2wMode">
-                <option value="smart" selected>Smart Editable Text &amp; Tables (Best for text PDFs)</option>
-                <option value="visual">Exact Visual Pages (High-DPI images in Word — Best for scanned PDFs)</option>
+                <option value="smart" selected>Smart Editable Text &amp; Tables (Best for normal PDFs)</option>
+                <option value="ocr">OCR Editable Text (Best for scanned / photo / Hindi PDFs)</option>
+                <option value="visual">Exact Visual Layout (100% same look inside Word)</option>
               </select>
             </div>
+            <div class="field hidden" id="p2wOcrField">
+              <label for="p2wOcrLang">OCR Language</label>
+              <select id="p2wOcrLang">
+                <option value="tess-eng" selected>English (Offline Tesseract)</option>
+                <option value="tess-hin">Hindi + English (Offline Tesseract)</option>
+                <option value="win">Windows Fast OCR (Local PC Server)</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="p2wAutoTables" type="checkbox" checked />
+              <span>Auto-Detect Aligned Tables only</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="p2wMergeLines" type="checkbox" checked />
+              <span>Merge Wrapped Lines into Clean Paragraphs</span>
+            </label>
             <label class="checkbox-row">
               <input id="p2wPageBreaks" type="checkbox" checked />
               <span>Keep Page Breaks between PDF pages</span>
             </label>
-            <div class="field" id="p2wScaleField">
-              <label for="p2wImageScale">Visual Render Quality (for Visual mode)</label>
+            <div class="field hidden" id="p2wScaleField">
+              <label for="p2wImageScale">Render Quality (OCR / Visual mode)</label>
               <select id="p2wImageScale">
                 <option value="1.5">Standard (1.5x, smaller file)</option>
                 <option value="2" selected>High (2.0x, crisp)</option>
               </select>
             </div>
             <div class="info-box">
-              <strong>Tip:</strong> Agar PDF text-based hai to <em>Smart Editable Text &amp; Tables</em> chunein. Agar PDF scanned photo hai to <em>Exact Visual Pages</em> best rahega.
+              <strong>Best Result Guide:</strong><br />
+              • Text PDF: <strong>Smart Editable</strong> (broken lines &amp; spacing fixed!).<br />
+              • Scanned / Photo PDF: <strong>OCR Editable Text</strong>.<br />
+              • Complex Certificate/Bill: <strong>Exact Visual Layout</strong>.
             </div>
           </div>
         </div>
@@ -896,6 +923,7 @@
 
         <div class="two-col-grid">
           <div class="card">
+            <div class="step-pill">Step 1 • Select Word (.docx)</div>
             <div id="w2pDropzone" class="dropzone">
               <div class="dropzone-inner">
                 <div class="dz-icon">📝➡️📄</div>
@@ -916,6 +944,7 @@
           </div>
 
           <div class="card">
+            <div class="step-pill">Step 2 • Page &amp; Export</div>
             <h3 class="card-title">PDF Output Options</h3>
             <div class="field">
               <label for="w2pPageSize">Page Size</label>
@@ -961,6 +990,7 @@
 
         <div class="two-col-grid">
           <div class="card">
+            <div class="step-pill">Step 1 • Select Spreadsheet</div>
             <div id="e2pDropzone" class="dropzone">
               <div class="dropzone-inner">
                 <div class="dz-icon">📊➡️📄</div>
@@ -982,6 +1012,7 @@
           </div>
 
           <div class="card">
+            <div class="step-pill">Step 2 • Table &amp; Page Layout</div>
             <h3 class="card-title">PDF Table Settings</h3>
             <div class="field">
               <label for="e2pSheetMode">Sheets to Export</label>
